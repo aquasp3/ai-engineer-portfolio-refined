@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from "lucide-react";
 import { projects, type ProjectCategory } from "@/data/portfolio";
@@ -12,8 +13,14 @@ const CATEGORIES: ("All" | ProjectCategory)[] = [
 ];
 
 const ProjectsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialRepo = searchParams.get("repo");
+  const initialIdx = initialRepo
+    ? Math.max(0, projects.findIndex((p) => p.repo === initialRepo))
+    : 0;
+
   const [selectedCategory, setSelectedCategory] = useState<"All" | ProjectCategory>("All");
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialIdx);
   const [stage, setStage] = useState(0);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -25,16 +32,59 @@ const ProjectsPage = () => {
   const safeIndex = index < filteredProjects.length ? index : 0;
   const project = filteredProjects[safeIndex];
 
-  const change = (next: number) => {
-    setIndex((safeIndex + next + filteredProjects.length) % filteredProjects.length);
-    setStage(0);
-  };
+  const change = useCallback(
+    (next: number) => {
+      setIndex((prev) => {
+        const current = prev < filteredProjects.length ? prev : 0;
+        return (current + next + filteredProjects.length) % filteredProjects.length;
+      });
+      setStage(0);
+      if (searchParams.has("repo")) {
+        setSearchParams({}, { replace: true });
+      }
+    },
+    [filteredProjects.length, searchParams, setSearchParams]
+  );
 
   const handleCategoryChange = (category: "All" | ProjectCategory) => {
     setSelectedCategory(category);
     setIndex(0);
     setStage(0);
+    if (searchParams.has("repo")) {
+      setSearchParams({}, { replace: true });
+    }
   };
+
+  // Keyboard navigation: Left/Right arrows for projects, 1-4 for architecture stages
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        change(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        change(1);
+      } else if (/^[1-9]$/.test(event.key)) {
+        const stageIdx = Number(event.key) - 1;
+        if (project && stageIdx < project.stages.length) {
+          setStage(stageIdx);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [change, project]);
 
   return (
     <section className="layout-shell py-12 sm:py-20">
@@ -101,10 +151,13 @@ const ProjectsPage = () => {
           className="ink-box min-h-[300px] min-w-0 flex-1 transition-transform duration-150 will-change-transform sm:min-h-[380px]"
         >
           <div className="p-4 sm:p-10">
-            {/* Top Meta Row */}
+            {/* Top Meta Row + Subtle Keyboard Hints */}
             <div className="flex items-center justify-between font-mono text-[10px] text-[var(--muted-ink)]">
               <span>
                 ARCHITECTURE / {String(safeIndex + 1).padStart(2, "0")}
+              </span>
+              <span className="hidden sm:inline opacity-75">
+                [←/→] switch · [1–{project.stages.length}] inspect
               </span>
               <span>
                 {String(safeIndex + 1).padStart(2, "0")} /{" "}
