@@ -53,6 +53,53 @@
     border: 2px solid var(--ink);
     box-shadow: 4px 4px 0 var(--ink);
   }
+
+  .ink-card-interactive {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  }
+  .ink-card-interactive:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--accent);
+  }
+
+  .stage-node {
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+  .stage-node:hover {
+    transform: translate(-1px, -1px);
+    border-color: var(--accent);
+  }
+  .stage-node-active {
+    background: var(--accent);
+    color: #ffffff;
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: translate(-2px, -2px);
+  }
+
+  .ink-pill {
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    transition: transform 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  }
+  .ink-pill:hover {
+    border-color: var(--accent);
+  }
+  .ink-pill-active {
+    background: var(--ink);
+    color: var(--surface);
+    border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--accent);
+  }
+
   .ink-btn-primary {
     display: inline-flex;
     min-height: 44px;
@@ -70,6 +117,7 @@
     transform: translate(-2px, -2px);
     box-shadow: 6px 6px 0 var(--ink);
   }
+
   .ink-btn-secondary {
     display: inline-flex;
     min-height: 44px;
