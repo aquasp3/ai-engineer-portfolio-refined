@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from "lucide-react";
 import { projects, type ProjectCategory } from "@/data/portfolio";
 import MagneticIcon from "@/components/MagneticIcon";
-import MagneticButton from "@/components/MagneticButton";
 
 const CATEGORIES: ("All" | ProjectCategory)[] = [
   "All",
@@ -48,8 +47,8 @@ const ProjectsPage = () => {
           project archive.
         </h1>
 
-        {/* Category Filter Pills */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        {/* Single Clean Category Filter Bar */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           {CATEGORIES.map((category) => {
             const isActive = selectedCategory === category;
             return (
@@ -57,8 +56,10 @@ const ProjectsPage = () => {
                 key={category}
                 type="button"
                 onClick={() => handleCategoryChange(category)}
-                className={`px-3 py-1 font-mono text-xs uppercase cursor-pointer ${
-                  isActive ? "ink-pill-active" : "ink-pill"
+                className={`border-2 border-[var(--ink)] px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-wider transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-[var(--accent)] text-white shadow-[3px_3px_0px_var(--ink)]"
+                    : "bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
                 }`}
               >
                 {category}
@@ -71,6 +72,7 @@ const ProjectsPage = () => {
       {/* Main Interactive Architecture Frame */}
       <div className="flex items-center justify-center gap-2 sm:gap-6">
         <button
+          type="button"
           onClick={() => change(-1)}
           aria-label="Previous project"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] shadow-[2px_2px_0px_var(--accent)] transition-transform active:translate-y-0.5 cursor-pointer"
@@ -99,31 +101,11 @@ const ProjectsPage = () => {
           className="ink-box min-h-[300px] min-w-0 flex-1 transition-transform duration-150 will-change-transform sm:min-h-[380px]"
         >
           <div className="p-4 sm:p-10">
-            {/* Top Meta Row + Quick Jump Indicators */}
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--muted-ink)]">
+            {/* Top Meta Row */}
+            <div className="flex items-center justify-between font-mono text-[10px] text-[var(--muted-ink)]">
               <span>
                 ARCHITECTURE / {String(safeIndex + 1).padStart(2, "0")}
               </span>
-
-              <div className="flex items-center gap-1.5">
-                {filteredProjects.map((p, idx) => (
-                  <button
-                    key={p.repo}
-                    type="button"
-                    onClick={() => {
-                      setIndex(idx);
-                      setStage(0);
-                    }}
-                    aria-label={`Jump to ${p.title}`}
-                    className={`h-2 transition-all cursor-pointer ${
-                      idx === safeIndex
-                        ? "w-5 bg-[var(--accent)]"
-                        : "w-2 bg-[var(--ink)]/30 hover:bg-[var(--ink)]"
-                    }`}
-                  />
-                ))}
-              </div>
-
               <span>
                 {String(safeIndex + 1).padStart(2, "0")} /{" "}
                 {String(filteredProjects.length).padStart(2, "0")}
@@ -205,6 +187,7 @@ const ProjectsPage = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => change(1)}
           aria-label="Next project"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] shadow-[2px_2px_0px_var(--accent)] transition-transform active:translate-y-0.5 cursor-pointer"
@@ -262,23 +245,16 @@ const ProjectsPage = () => {
             ))}
           </div>
 
-          {/* Action Buttons */}
-          <div className="mt-7 flex flex-wrap justify-center gap-4">
+          {/* Primary Action */}
+          <div className="mt-7 flex justify-center">
             <a
               href={`https://github.com/aquasp3/${project.repo}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="ink-btn-primary px-5"
+              className="ink-btn-primary px-6"
             >
               <Github size={16} /> GitHub Repo <ArrowUpRight size={15} />
             </a>
-            <MagneticButton
-              type="button"
-              onClick={() => change(1)}
-              className="ink-btn-secondary px-5"
-            >
-              Next Project <ArrowRight size={16} />
-            </MagneticButton>
           </div>
         </motion.div>
       </AnimatePresence>
