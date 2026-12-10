@@ -1,14 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Github, Linkedin, Mail } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { contact } from "@/data/portfolio";
 import { parseCommand } from "@/lib/cliCommands";
 import { intentTargetPath, matchIntent } from "@/lib/intents";
 
 type CharacterState = "idle" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
 type TerminalLine = { id: number; content: string | ReactNode; tone?: "normal" | "error" | "accent" };
-const commands = ["help", "ls", "cd", "open", "projects", "experience", "skills", "blogs", "resume", "contact", "whoami", "clear"];
-const pagePaths = { projects: "/projects", experience: "/experience", skills: "/skills", blogs: "/blogs", contact: "/contact" };
+
+const commands = [
+  "help",
+  "ls",
+  "cd",
+  "open",
+  "projects",
+  "experience",
+  "skills",
+  "blogs",
+  "resume",
+  "contact",
+  "about",
+  "work",
+  "results",
+  "copy",
+  "medium",
+  "whoami",
+  "clear",
+];
+
+const pagePaths = {
+  projects: "/projects",
+  experience: "/experience",
+  skills: "/skills",
+  blogs: "/blogs",
+  contact: "/contact",
+};
 
 const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -27,10 +53,18 @@ const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
       target.current.x = Math.max(-14, Math.min(14, ((event.clientX / window.innerWidth) - 0.5) * 28));
       target.current.y = Math.max(-10, Math.min(10, ((event.clientY / window.innerHeight) - 0.5) * -20));
     };
-    const recenter = () => { target.current = { x: 0, y: 0 }; };
-    const observer = "IntersectionObserver" in window
-      ? new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; }, { threshold: 0 })
-      : null;
+    const recenter = () => {
+      target.current = { x: 0, y: 0 };
+    };
+    const observer =
+      "IntersectionObserver" in window
+        ? new IntersectionObserver(
+            ([entry]) => {
+              visible.current = entry.isIntersecting;
+            },
+            { threshold: 0 }
+          )
+        : null;
     let frame = 0;
     const animate = () => {
       if (visible.current && !document.hidden) {
@@ -265,8 +299,12 @@ const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
 
         {isSleepy && !reduced && (
           <g fill="var(--ink)" fontFamily="monospace" fontWeight="bold">
-            <text x="188" y="76" fontSize="13" style={{ animation: "aiZzz 2.2s ease-out infinite" }}>z</text>
-            <text x="200" y="60" fontSize="16" style={{ animation: "aiZzz 2.2s ease-out 0.7s infinite" }}>Z</text>
+            <text x="188" y="76" fontSize="13" style={{ animation: "aiZzz 2.2s ease-out infinite" }}>
+              z
+            </text>
+            <text x="200" y="60" fontSize="16" style={{ animation: "aiZzz 2.2s ease-out 0.7s infinite" }}>
+              Z
+            </text>
           </g>
         )}
       </svg>
@@ -293,8 +331,10 @@ const TerminalBot = () => {
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
-  const [lines, setLines] = useState<TerminalLine[]>([{ id: 0, content: 'type "help" or tap a command', tone: "accent" }]);
-  const [typing, setTyping] = useState<{ id: number; full: string; visible: string } | null>(reduced ? null : { id: 0, full: 'type "help" or tap a command', visible: "" });
+  const [lines, setLines] = useState<TerminalLine[]>([{ id: 0, content: 'type "help" or tap a button below', tone: "accent" }]);
+  const [typing, setTyping] = useState<{ id: number; full: string; visible: string } | null>(
+    reduced ? null : { id: 0, full: 'type "help" or tap a button below', visible: "" }
+  );
   const [state, setState] = useState<CharacterState>("idle");
 
   useEffect(() => {
@@ -306,17 +346,34 @@ const TerminalBot = () => {
     setLines((current) => [...current, { id, content, tone }]);
     if (typeof content === "string" && !reduced) setTyping({ id, full: content, visible: "" });
   };
-  const clear = () => { setLines([]); setTyping(null); setInput(""); };
-  const wake = () => { if (state === "sleepy") setState("idle"); };
+  const clear = () => {
+    setLines([]);
+    setTyping(null);
+    setInput("");
+  };
+  const wake = () => {
+    if (state === "sleepy") setState("idle");
+  };
 
   useEffect(() => {
     if (!typing) return;
-    if (reduced || typing.visible.length >= typing.full.length) { if (typing.visible.length >= typing.full.length) setTyping(null); return; }
-    const timer = window.setTimeout(() => setTyping((current) => current ? { ...current, visible: current.full.slice(0, current.visible.length + 1) } : null), 15);
+    if (reduced || typing.visible.length >= typing.full.length) {
+      if (typing.visible.length >= typing.full.length) setTyping(null);
+      return;
+    }
+    const timer = window.setTimeout(
+      () =>
+        setTyping((current) =>
+          current ? { ...current, visible: current.full.slice(0, current.visible.length + 1) } : null
+        ),
+      15
+    );
     return () => window.clearTimeout(timer);
   }, [typing, reduced]);
 
-  useEffect(() => { if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight; }, [lines, typing]);
+  useEffect(() => {
+    if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
+  }, [lines, typing]);
   useEffect(() => {
     const sleep = window.setTimeout(() => setState("sleepy"), 20000);
     return () => window.clearTimeout(sleep);
@@ -328,15 +385,21 @@ const TerminalBot = () => {
     timers.current.push(window.setTimeout(() => setState("idle"), next === "happy" ? 1200 : 1500));
   };
   const route = (path: string) => {
-    append(`routing -> ${path}`, "accent");
+    append(`opening ${path}...`, "accent");
     setState("thinking");
     timers.current.push(window.setTimeout(() => setState("routing"), 180));
-    timers.current.push(window.setTimeout(() => {
-      finish("happy");
-      navigate(path);
-      window.setTimeout(() => { const heading = document.querySelector("h1"); heading?.setAttribute("tabindex", "-1"); heading?.focus(); }, 0);
-      running.current = false;
-    }, 350));
+    timers.current.push(
+      window.setTimeout(() => {
+        finish("happy");
+        navigate(path);
+        window.setTimeout(() => {
+          const heading = document.querySelector("h1");
+          heading?.setAttribute("tabindex", "-1");
+          heading?.focus();
+        }, 0);
+        running.current = false;
+      }, 350)
+    );
   };
   const run = (raw: string) => {
     if (running.current) return;
@@ -350,18 +413,174 @@ const TerminalBot = () => {
     append(`sathvik@portfolio:~$ ${command}`);
     const { name, argument } = parseCommand(command);
     const match = matchIntent(argument || name);
-    if (name === "clear") { clear(); running.current = false; finish("happy"); return; }
-    if (name === "help") { append("help  ls  cd <page>  open <resume|github|linkedin>  projects  experience  skills  blogs  contact  whoami  clear"); finish("happy"); running.current = false; return; }
-    if (name === "ls") { append("projects/  experience/  skills/  blogs/  contact/  resume.pdf"); finish("happy"); running.current = false; return; }
-    if (name === "whoami") { append("Sathvik Konduri — B.Tech CSE (AI & ML), Methodist College of Engineering and Technology, Hyderabad."); finish("happy"); running.current = false; return; }
-    if (name === "sudo" && argument === "hire sathvik") { append("permission granted", "accent"); route("/contact"); return; }
-    if (name === "cd" && pagePaths[argument as keyof typeof pagePaths]) { route(pagePaths[argument as keyof typeof pagePaths]); return; }
-    if (pagePaths[name as keyof typeof pagePaths]) { route(pagePaths[name as keyof typeof pagePaths]); return; }
-    if (name === "resume") { window.open(contact.resume, "_blank", "noopener,noreferrer"); append(<a href={contact.resume} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">open resume.pdf ↗</a>, "accent"); finish("happy"); running.current = false; return; }
-    if (name === "open" && ["resume", "github", "linkedin"].includes(argument)) { const target = argument === "resume" ? contact.resume : argument === "github" ? contact.github : contact.linkedin; window.open(target, "_blank", "noopener,noreferrer"); append(<a href={target} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">open {argument} ↗</a>, "accent"); finish("happy"); running.current = false; return; }
-    if (match?.target && ["projects", "experience", "skills", "blogs", "contact"].includes(match.target) && ["cd", "open"].includes(name)) { route(intentTargetPath[match.target]); return; }
+
+    if (name === "clear") {
+      clear();
+      running.current = false;
+      finish("happy");
+      return;
+    }
+    if (name === "help") {
+      append(
+        "try: about · work · results · copy · projects · skills · experience · blogs · resume · contact · clear"
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "ls") {
+      append("projects/  experience/  skills/  blogs/  contact/  resume.pdf");
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "whoami" || name === "about") {
+      append(
+        "Sathvik Konduri — Final-year CS (AI & ML) student in Hyderabad. I build practical AI assistants, voice tools, and web apps."
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "work") {
+      append(
+        <div className="space-y-1 py-1">
+          <div className="text-[#E12D26]">recent builds in plain English:</div>
+          <div>
+            01.{" "}
+            <Link
+              to="/projects?repo=deccan-faq-search"
+              className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
+            >
+              Smart Banking Helpdesk
+            </Link>{" "}
+            — answers customer questions in under 0.1s
+          </div>
+          <div>
+            02.{" "}
+            <Link
+              to="/projects?repo=fastspeech2-dual-tts-english-telugu"
+              className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
+            >
+              English & Telugu Voice Generator
+            </Link>{" "}
+            — turns text into natural speech
+          </div>
+          <div>
+            03.{" "}
+            <Link
+              to="/projects?repo=er-crowd-forecasting"
+              className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
+            >
+              Hospital Crowd Monitor
+            </Link>{" "}
+            — counts waiting-room crowds from CCTV
+          </div>
+        </div>
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "results") {
+      append(
+        "Banking Helpdesk: 90.6% accuracy in <0.1s · Fake News Detector: 87% accuracy · 11 engineering articles published on Medium."
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "copy") {
+      void navigator.clipboard?.writeText(contact.email);
+      append(`copied ${contact.email} to clipboard`, "accent");
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "sudo" && argument === "hire sathvik") {
+      append("permission granted", "accent");
+      route("/contact");
+      return;
+    }
+    if (name === "cd" && pagePaths[argument as keyof typeof pagePaths]) {
+      route(pagePaths[argument as keyof typeof pagePaths]);
+      return;
+    }
+    if (pagePaths[name as keyof typeof pagePaths]) {
+      route(pagePaths[name as keyof typeof pagePaths]);
+      return;
+    }
+    if (name === "resume") {
+      window.open(contact.resume, "_blank", "noopener,noreferrer");
+      append(
+        <a href={contact.resume} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">
+          open resume.pdf ↗
+        </a>,
+        "accent"
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "medium") {
+      window.open(contact.medium, "_blank", "noopener,noreferrer");
+      append(
+        <a href={contact.medium} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">
+          read my 11 articles on Medium ↗
+        </a>,
+        "accent"
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (name === "open" && ["resume", "github", "linkedin", "medium"].includes(argument)) {
+      const target =
+        argument === "resume"
+          ? contact.resume
+          : argument === "github"
+            ? contact.github
+            : argument === "linkedin"
+              ? contact.linkedin
+              : contact.medium;
+      window.open(target, "_blank", "noopener,noreferrer");
+      append(
+        <a href={target} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">
+          open {argument} ↗
+        </a>,
+        "accent"
+      );
+      finish("happy");
+      running.current = false;
+      return;
+    }
+    if (
+      match?.target &&
+      ["projects", "experience", "skills", "blogs", "contact"].includes(match.target) &&
+      ["cd", "open"].includes(name)
+    ) {
+      route(intentTargetPath[match.target]);
+      return;
+    }
     const suggestion = match?.suggestion;
-    append(<span>command not found: {command}{suggestion && <> · <button onClick={() => run(suggestion)} className="cursor-pointer text-[var(--accent)] underline hover:opacity-80">did you mean: {suggestion}?</button></>}</span>, "error");
+    append(
+      <span>
+        unknown command: {command}
+        {suggestion && (
+          <>
+            {" "}
+            ·{" "}
+            <button
+              onClick={() => run(suggestion)}
+              className="cursor-pointer text-[var(--accent)] underline hover:opacity-80"
+            >
+              did you mean: {suggestion}?
+            </button>
+          </>
+        )}
+      </span>,
+      "error"
+    );
     finish("confused");
     running.current = false;
   };
@@ -369,19 +588,47 @@ const TerminalBot = () => {
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     wake();
     if (typing) setTyping({ ...typing, visible: typing.full });
-    if (event.key === "Enter") { event.preventDefault(); run(input); }
-    if (event.key === "Escape") { event.preventDefault(); setInput(""); setState("idle"); }
-    if (event.key === "Tab") { event.preventDefault(); const match = commands.find((command) => command.startsWith(input.toLowerCase())); if (match) setInput(match); }
-    if (event.key === "ArrowUp") { event.preventDefault(); const next = Math.min(historyIndex.current + 1, history.length - 1); historyIndex.current = next; setInput(history[next] ?? ""); }
-    if (event.key === "ArrowDown") { event.preventDefault(); const next = Math.max(historyIndex.current - 1, -1); historyIndex.current = next; setInput(history[next] ?? ""); }
-    if (event.ctrlKey && event.key.toLowerCase() === "l") { event.preventDefault(); clear(); }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      run(input);
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setInput("");
+      setState("idle");
+    }
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const match = commands.find((command) => command.startsWith(input.toLowerCase()));
+      if (match) setInput(match);
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = Math.min(historyIndex.current + 1, history.length - 1);
+      historyIndex.current = next;
+      setInput(history[next] ?? "");
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const next = Math.max(historyIndex.current - 1, -1);
+      historyIndex.current = next;
+      setInput(history[next] ?? "");
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === "l") {
+      event.preventDefault();
+      clear();
+    }
   };
 
   return (
     <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] lg:gap-8">
       <DeveloperCharacter state={state} />
       <div className="order-1 min-w-0 ink-box bg-[#181818] p-4 text-[#F4F2EC] shadow-[4px_4px_0px_#E12D26] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0px_#E12D26] sm:p-5 lg:order-2">
-        <div ref={outputRef} aria-live="polite" className="h-[clamp(180px,35svh,280px)] overflow-y-auto font-mono text-xs leading-6 sm:h-[clamp(220px,32svh,300px)]">
+        <div
+          ref={outputRef}
+          aria-live="polite"
+          className="h-[clamp(180px,35svh,280px)] overflow-y-auto font-mono text-xs leading-6 sm:h-[clamp(220px,32svh,300px)]"
+        >
           {lines.map((line) => (
             <div key={line.id} className={line.tone === "error" || line.tone === "accent" ? "text-[#E12D26]" : ""}>
               {typing?.id === line.id ? typing.visible : line.content}
@@ -389,18 +636,35 @@ const TerminalBot = () => {
           ))}
           {state === "thinking" && (
             <div className="text-[#E12D26]">
-              thinking<span className="ml-1 inline-flex gap-0.5"><i>.</i><i>.</i><i>.</i></span>
+              thinking
+              <span className="ml-1 inline-flex gap-0.5">
+                <i>.</i>
+                <i>.</i>
+                <i>.</i>
+              </span>
             </div>
           )}
         </div>
-        <form onSubmit={(event) => { event.preventDefault(); run(input); }} className="mt-3 flex items-center border-t border-[#5C5B57] pt-3">
-          <label htmlFor="terminal-input" className="sr-only">Terminal command</label>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(input);
+          }}
+          className="mt-3 flex items-center border-t border-[#5C5B57] pt-3"
+        >
+          <label htmlFor="terminal-input" className="sr-only">
+            Terminal command
+          </label>
           <span className="mr-2 shrink-0 text-[#E12D26]">sathvik@portfolio:~$</span>
           <input
             id="terminal-input"
             ref={inputRef}
             value={input}
-            onChange={(event) => { wake(); setInput(event.target.value); setState("listening"); }}
+            onChange={(event) => {
+              wake();
+              setInput(event.target.value);
+              setState("listening");
+            }}
             onKeyDown={onKeyDown}
             aria-label="Terminal command"
             autoComplete="off"
@@ -434,7 +698,9 @@ const HeroSection = () => (
       <h1 className="font-display group mt-5 select-none text-[clamp(2.5rem,12vw,4rem)] leading-[0.95] lg:text-[clamp(4rem,7vw,6.5rem)]">
         <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">Sathvik</span>
         <br />
-        <span className="inline-block text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-2">Konduri.</span>
+        <span className="inline-block text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-2">
+          Konduri.
+        </span>
       </h1>
       <p className="mt-6 max-w-[60ch] text-lg leading-8 text-[var(--muted-ink)]">
         Based in Hyderabad. Turning rough ideas into things that work.
