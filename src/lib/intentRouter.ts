@@ -7,17 +7,84 @@ export type IntentMatch = {
 };
 
 const keywordTargets: Record<string, IntentTarget> = {
-  rag: "projects", vector: "projects", chroma: "projects", chromadb: "projects", langgraph: "projects", nlp: "projects",
-  project: "projects", projects: "projects", fastapi: "skills", skill: "skills", skills: "skills", stack: "skills", tech: "skills",
-  intern: "experience", internship: "experience", experience: "experience", work: "experience", vp: "experience", leadership: "experience",
-  blog: "blogs", blogs: "blogs", medium: "blogs", writing: "blogs",
-  contact: "contact", email: "contact", hire: "contact", reach: "contact",
-  resume: "resume", cv: "resume", github: "github", linkedin: "linkedin",
+  // Projects & plain-English project terms
+  rag: "projects",
+  vector: "projects",
+  chroma: "projects",
+  chromadb: "projects",
+  langgraph: "projects",
+  nlp: "projects",
+  faiss: "projects",
+  faq: "projects",
+  search: "projects",
+  voice: "projects",
+  speech: "projects",
+  tts: "projects",
+  telugu: "projects",
+  hospital: "projects",
+  crowd: "projects",
+  cctv: "projects",
+  yolo: "projects",
+  vision: "projects",
+  playnest: "projects",
+  project: "projects",
+  projects: "projects",
+
+  // Skills & tools
+  fastapi: "skills",
+  pytorch: "skills",
+  react: "skills",
+  typescript: "skills",
+  python: "skills",
+  skill: "skills",
+  skills: "skills",
+  stack: "skills",
+  tech: "skills",
+
+  // Experience
+  intern: "experience",
+  internship: "experience",
+  experience: "experience",
+  work: "experience",
+  vp: "experience",
+  leadership: "experience",
+
+  // Writing & articles
+  blog: "blogs",
+  blogs: "blogs",
+  medium: "blogs",
+  writing: "blogs",
+  notes: "blogs",
+
+  // Contact & links
+  contact: "contact",
+  email: "contact",
+  hire: "contact",
+  reach: "contact",
+  resume: "resume",
+  cv: "resume",
+  github: "github",
+  linkedin: "linkedin",
 };
 
 const synonyms: Record<string, string> = {
-  retrieval: "rag", vectorstore: "vector", vectorstoredb: "chroma", api: "fastapi", backend: "fastapi",
-  job: "work", jobs: "work", article: "blog", articles: "blogs", recruiter: "hire", connect: "reach",
+  retrieval: "rag",
+  helpdesk: "faq",
+  vectorstore: "vector",
+  vectorstoredb: "chroma",
+  audio: "voice",
+  camera: "cctv",
+  api: "fastapi",
+  backend: "fastapi",
+  frontend: "react",
+  job: "work",
+  jobs: "work",
+  article: "blog",
+  articles: "blogs",
+  post: "blog",
+  posts: "blogs",
+  recruiter: "hire",
+  connect: "reach",
 };
 
 const distance = (left: string, right: string) => {
@@ -53,11 +120,23 @@ export const matchIntent = (value: string): IntentMatch | null => {
 };
 
 export const intentTargetPath: Record<IntentTarget, string> = {
-  projects: "/projects", experience: "/experience", skills: "/skills", blogs: "/blogs", contact: "/contact",
-  resume: "/Sathvik-Konduri-Resume.pdf", github: "https://github.com/aquasp3", linkedin: "https://www.linkedin.com/in/sathvik-konduri",
+  projects: "/projects",
+  experience: "/experience",
+  skills: "/skills",
+  blogs: "/blogs",
+  contact: "/contact",
+  resume: "/Sathvik-Konduri-Resume.pdf",
+  github: "https://github.com/aquasp3",
+  linkedin: "https://www.linkedin.com/in/sathvik-konduri",
 };
 
 export const intentLabels: Record<IntentTarget, string> = {
-  projects: "projects", experience: "experience", skills: "skills", blogs: "blogs", contact: "contact",
-  resume: "resume", github: "GitHub", linkedin: "LinkedIn",
+  projects: "projects",
+  experience: "experience",
+  skills: "skills",
+  blogs: "blogs",
+  contact: "contact",
+  resume: "resume",
+  github: "GitHub",
+  linkedin: "LinkedIn",
 };
