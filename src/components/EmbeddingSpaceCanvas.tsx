@@ -41,13 +41,14 @@ const EmbeddingSpaceCanvas = () => {
     let surfaceHex = readCssVar("--surface", "#1c1c1a");
     let accentHex = "#e32b2b";
     let botState: BotState = "sleepy";
+    let highlightedLabels = new Set<string>();
+    let highlightUntil = 0;
 
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let visible = true;
 
-    // Pre-allocated TypedArrays (zero per-frame GC)
     const posX = new Float32Array(MAX_NODES);
     const posY = new Float32Array(MAX_NODES);
     const homeX = new Float32Array(MAX_NODES);
@@ -59,20 +60,17 @@ const EmbeddingSpaceCanvas = () => {
     const radius = new Float32Array(MAX_NODES);
     const isAccent = new Uint8Array(MAX_NODES);
 
-    // Pre-allocated ripple pool
     const rippleX = new Float32Array(MAX_RIPPLES);
     const rippleY = new Float32Array(MAX_RIPPLES);
     const rippleR = new Float32Array(MAX_RIPPLES);
     const rippleAlpha = new Float32Array(MAX_RIPPLES);
     let rippleCursor = 0;
 
-    // Spatial hash grid buffers
     let gridCols = 1;
     let gridRows = 1;
     let cellHead = new Int16Array(256);
     const cellNext = new Int16Array(MAX_NODES);
 
-    // Edge batch buffers (flat pairs: ax, ay, bx, by)
     const dimEdges = new Float32Array(MAX_NODES * 16);
     const midEdges = new Float32Array(MAX_NODES * 16);
     const hotEdges = new Float32Array(MAX_NODES * 16);
@@ -85,13 +83,8 @@ const EmbeddingSpaceCanvas = () => {
     const initNodes = () => {
       for (let i = 0; i < MAX_NODES; i += 1) {
         const labelled = routeHome && i < LABELS.length;
-        // Bias labelled nodes into the right/outer hero zone so the left headline stays ultra-clean
-        const hx = labelled
-          ? width * (0.48 + ((i * 0.17) % 0.46))
-          : Math.random() * width;
-        const hy = labelled
-          ? height * (0.18 + ((i * 0.23) % 0.68))
-          : Math.random() * height;
+        const hx = labelled ? width * (0.48 + ((i * 0.17) % 0.46)) : Math.random() * width;
+        const hy = labelled ? height * (0.18 + ((i * 0.23) % 0.68)) : Math.random() * height;
 
         homeX[i] = hx;
         homeY[i] = hy;
@@ -147,8 +140,8 @@ const EmbeddingSpaceCanvas = () => {
       const isBusy = botState === "thinking" || botState === "routing";
       const driftMult = reduced ? 0 : isBusy ? 2.4 : botState === "active" || botState === "listening" ? 1.4 : 0.75;
       const dampFactor = Math.exp(-ENGINE_CONFIG.NODE_DAMPING * dt);
+      const now = performance.now();
 
-      // Update ripples
       for (let r = 0; r < MAX_RIPPLES; r += 1) {
         if (rippleAlpha[r] > 0) {
           rippleR[r] += 360 * dt;
@@ -156,7 +149,6 @@ const EmbeddingSpaceCanvas = () => {
         }
       }
 
-      // 1. Physics integration (cursor pull + home spring + exponential damping)
       for (let i = 0; i < activeCount; i += 1) {
         homeX[i] += driftX[i] * dt * driftMult;
         homeY[i] += driftY[i] * dt * driftMult;
@@ -166,11 +158,9 @@ const EmbeddingSpaceCanvas = () => {
         if (homeY[i] < 16) { homeY[i] = 16; driftY[i] = Math.abs(driftY[i]); }
         if (homeY[i] > height - 16) { homeY[i] = height - 16; driftY[i] = -Math.abs(driftY[i]); }
 
-        // Restoring spring toward home
         let ax = (homeX[i] - posX[i]) * ENGINE_CONFIG.NODE_HOME_SPRING;
         let ay = (homeY[i] - posY[i]) * ENGINE_CONFIG.NODE_HOME_SPRING;
 
-        // Cursor gravitational pull with smooth distance falloff
         if (pointerState.active && !reduced) {
           const dx = pointerState.x - posX[i];
           const dy = pointerState.y - posY[i];
@@ -184,7 +174,6 @@ const EmbeddingSpaceCanvas = () => {
           }
         }
 
-        // Soft click ripple impulse
         for (let r = 0; r < MAX_RIPPLES; r += 1) {
           if (rippleAlpha[r] <= 0.02) continue;
           const rdx = posX[i] - rippleX[r];
@@ -204,12 +193,10 @@ const EmbeddingSpaceCanvas = () => {
         posY[i] += velY[i] * dt;
       }
 
-      // 2. Clear opaque canvas (alpha: false)
       ctx.globalAlpha = 1;
       ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, width, height);
 
-      // 3. Populate uniform spatial hash grid for O(N) neighbor queries
       const cellSize = Math.max(40, linkDist);
       gridCols = Math.max(1, Math.ceil(width / cellSize));
       gridRows = Math.max(1, Math.ceil(height / cellSize));
@@ -227,7 +214,6 @@ const EmbeddingSpaceCanvas = () => {
         cellHead[cell] = i;
       }
 
-      // 4. Collect edges into 3 alpha/color buckets
       let dimPtr = 0;
       let midPtr = 0;
       let hotPtr = 0;
@@ -299,7 +285,6 @@ const EmbeddingSpaceCanvas = () => {
         }
       }
 
-      // Draw batched edges (only 3 stroke calls total)
       ctx.lineWidth = 1;
 
       if (dimPtr > 0) {
@@ -336,7 +321,6 @@ const EmbeddingSpaceCanvas = () => {
         ctx.stroke();
       }
 
-      // 5. Draw nodes + pixel-aligned labels + proximity tooltip
       ctx.font = "500 11px 'DM Mono', monospace";
       let hoveredLabelIdx = -1;
 
@@ -345,12 +329,13 @@ const EmbeddingSpaceCanvas = () => {
         const y = posY[i];
         const inTextZone = routeHome && x < heroTextZoneX;
         const labelled = routeHome && i < LABELS.length;
+        const cmdPulse = labelled && now < highlightUntil && highlightedLabels.has(LABELS[i].name);
 
-        let hoverBoost = 0;
+        let hoverBoost = cmdPulse ? 0.9 : 0;
         if (pointerState.active) {
           const d = Math.hypot(x - pointerState.x, y - pointerState.y);
           if (d < 72) {
-            hoverBoost = 1 - d / 72;
+            hoverBoost = Math.max(hoverBoost, 1 - d / 72);
             if (labelled) hoveredLabelIdx = i;
           }
         }
@@ -378,7 +363,6 @@ const EmbeddingSpaceCanvas = () => {
         }
       }
 
-      // Draw crisp tooltip on hovered labelled node
       if (hoveredLabelIdx !== -1) {
         const item = LABELS[hoveredLabelIdx];
         const tx = Math.min(width - 155, Math.round(posX[hoveredLabelIdx] + 10));
@@ -414,6 +398,13 @@ const EmbeddingSpaceCanvas = () => {
       const detail = (e as CustomEvent<BotState>).detail;
       if (detail) botState = detail;
     };
+    const onNetworkHighlight = (e: Event) => {
+      const list = (e as CustomEvent<string[]>).detail;
+      if (Array.isArray(list)) {
+        highlightedLabels = new Set(list);
+        highlightUntil = performance.now() + 1800;
+      }
+    };
 
     const themeObserver = new MutationObserver(syncColors);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -438,6 +429,7 @@ const EmbeddingSpaceCanvas = () => {
 
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("ai-bot-state", onBotState);
+    window.addEventListener("ai-network-highlight", onNetworkHighlight);
 
     const unsubscribe = reduced
       ? () => {}
@@ -452,6 +444,7 @@ const EmbeddingSpaceCanvas = () => {
       intersectObserver?.disconnect();
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("ai-bot-state", onBotState);
+      window.removeEventListener("ai-network-highlight", onNetworkHighlight);
     };
   }, [reduced, routeHome]);
 
