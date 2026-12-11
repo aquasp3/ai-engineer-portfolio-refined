@@ -39,7 +39,6 @@ const CursorReticle = () => {
         ring.style.opacity = "1";
       }
 
-      // Target dimensions based on hovered element & press state
       let targetW = 30;
       let targetH = 30;
       let borderColor = "var(--ink)";
@@ -63,7 +62,6 @@ const CursorReticle = () => {
       ringW = expSmooth(ringW, targetW, ENGINE_CONFIG.CURSOR_SCALE_STIFFNESS, dt);
       ringH = expSmooth(ringH, targetH, ENGINE_CONFIG.CURSOR_SCALE_STIFFNESS, dt);
 
-      // 1:1 dot uses predicted coordinates for ultra-low perceived latency
       dot.style.transform = `translate3d(${pointerState.predX - 3}px, ${pointerState.predY - 3}px, 0)`;
       dot.style.opacity = pointerState.mode === "text" ? "0" : "1";
 
