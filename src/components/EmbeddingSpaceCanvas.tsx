@@ -1,36 +1,22 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
+import { ENGINE_CONFIG, pointerState, qualityScale, subscribeFrame } from "@/lib/motionEngine";
 
-type NodePoint = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  accent: boolean;
-  label?: string;
-};
+type BotState = "idle" | "active" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
 
-type Packet = {
-  from: number;
-  to: number;
-  progress: number;
-  speed: number;
-  color: string;
-};
+const LABELS = [
+  { name: "PyTorch", meta: "TTS · FastSpeech 2" },
+  { name: "FAISS", meta: "0.906 Top-3 RAG" },
+  { name: "NLP", meta: "Hinglish + NER" },
+  { name: "FastAPI", meta: "82ms P95 API" },
+  { name: "YOLOv8", meta: "60m ER Forecast" },
+  { name: "LangGraph", meta: "HITL Workflows" },
+];
 
-type Shockwave = {
-  x: number;
-  y: number;
-  radius: number;
-  alpha: number;
-};
+const MAX_NODES = 80;
+const MAX_RIPPLES = 4;
 
-type BotState = "idle" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
-
-const tags = ["RAG", "NLP", "LangGraph", "FastAPI", "FAISS", "PyTorch", "YOLOv8"];
-
-const color = (name: string, fallback: string) =>
+const readCssVar = (name: string, fallback: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
 const EmbeddingSpaceCanvas = () => {
@@ -39,287 +25,439 @@ const EmbeddingSpaceCanvas = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const routeHome = pathname === "/";
-  const lowEnd = typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
-    const ctx = canvas.getContext("2d");
+
+    const ctx =
+      canvas.getContext("2d", { alpha: false, desynchronized: true }) ??
+      canvas.getContext("2d");
     if (!ctx) return;
 
-    let ink = color("--ink", "#181818");
-    let accent = color("--accent", "#E12D26");
-    let botState: BotState = "idle";
+    let bgHex = readCssVar("--page-bg", "#141413");
+    let inkHex = readCssVar("--ink", "#f4f2ec");
+    let surfaceHex = readCssVar("--surface", "#1c1c1a");
+    let accentHex = "#e32b2b";
+    let botState: BotState = "sleepy";
 
-    const viewport = { width: 0, height: 0, dpr: 1 };
-    const pointer = { x: -9999, y: -9999, active: false };
-    const visible = { value: true };
-    let frame = 0;
-    let lastTime = 0;
-    let mounted = true;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let visible = true;
 
-    const count = Math.max(
-      16,
-      Math.round((window.innerWidth < 640 ? 24 : 54) * (routeHome ? 1 : 0.65) * (lowEnd ? 0.6 : 1))
+    // Pre-allocated TypedArrays (zero per-frame GC)
+    const posX = new Float32Array(MAX_NODES);
+    const posY = new Float32Array(MAX_NODES);
+    const homeX = new Float32Array(MAX_NODES);
+    const homeY = new Float32Array(MAX_NODES);
+    const velX = new Float32Array(MAX_NODES);
+    const velY = new Float32Array(MAX_NODES);
+    const driftX = new Float32Array(MAX_NODES);
+    const driftY = new Float32Array(MAX_NODES);
+    const radius = new Float32Array(MAX_NODES);
+    const isAccent = new Uint8Array(MAX_NODES);
+
+    // Pre-allocated ripple pool
+    const rippleX = new Float32Array(MAX_RIPPLES);
+    const rippleY = new Float32Array(MAX_RIPPLES);
+    const rippleR = new Float32Array(MAX_RIPPLES);
+    const rippleAlpha = new Float32Array(MAX_RIPPLES);
+    let rippleCursor = 0;
+
+    // Spatial hash grid buffers
+    let gridCols = 1;
+    let gridRows = 1;
+    let cellHead = new Int16Array(256);
+    const cellNext = new Int16Array(MAX_NODES);
+
+    // Edge batch buffers (flat pairs: ax, ay, bx, by)
+    const dimEdges = new Float32Array(MAX_NODES * 16);
+    const midEdges = new Float32Array(MAX_NODES * 16);
+    const hotEdges = new Float32Array(MAX_NODES * 16);
+
+    const baseCount = Math.min(
+      MAX_NODES,
+      Math.round((width < 640 ? ENGINE_CONFIG.NODE_COUNT_MOBILE : ENGINE_CONFIG.NODE_COUNT_DESKTOP) * (routeHome ? 1 : 0.6))
     );
 
-    const nodes: NodePoint[] = [];
-    const packets: Packet[] = [];
-    const waves: Shockwave[] = [];
-
-    const syncThemeColors = () => {
-      ink = color("--ink", "#181818");
-      accent = color("--accent", "#E12D26");
-    };
-
     const initNodes = () => {
-      nodes.length = 0;
-      packets.length = 0;
-      for (let i = 0; i < count; i += 1) {
-        const isTagged = routeHome && i < tags.length;
-        nodes.push({
-          x: Math.random() * viewport.width,
-          y: Math.random() * viewport.height,
-          vx: (Math.random() - 0.5) * 0.34,
-          vy: (Math.random() - 0.5) * 0.34,
-          radius: isTagged ? 3.5 : 1.8 + Math.random() * 1.4,
-          accent: isTagged || Math.random() < 0.22,
-          label: isTagged ? tags[i] : undefined,
-        });
+      for (let i = 0; i < MAX_NODES; i += 1) {
+        const labelled = routeHome && i < LABELS.length;
+        // Bias labelled nodes into the right/outer hero zone so the left headline stays ultra-clean
+        const hx = labelled
+          ? width * (0.48 + ((i * 0.17) % 0.46))
+          : Math.random() * width;
+        const hy = labelled
+          ? height * (0.18 + ((i * 0.23) % 0.68))
+          : Math.random() * height;
+
+        homeX[i] = hx;
+        homeY[i] = hy;
+        posX[i] = hx;
+        posY[i] = hy;
+        velX[i] = 0;
+        velY[i] = 0;
+        driftX[i] = (Math.random() - 0.5) * 18;
+        driftY[i] = (Math.random() - 0.5) * 18;
+        radius[i] = labelled ? 3.5 : 1.7 + (i % 3) * 0.55;
+        isAccent[i] = labelled || i % 5 === 0 ? 1 : 0;
       }
     };
 
-    const resize = () => {
-      viewport.width = window.innerWidth;
-      viewport.height = window.innerHeight;
-      viewport.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.floor(viewport.width * viewport.dpr);
-      canvas.height = Math.floor(viewport.height * viewport.dpr);
-      canvas.style.width = `${viewport.width}px`;
-      canvas.style.height = `${viewport.height}px`;
-      ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
-      if (nodes.length === 0) initNodes();
-      draw(0);
+    const syncColors = () => {
+      bgHex = readCssVar("--page-bg", "#141413");
+      inkHex = readCssVar("--ink", "#f4f2ec");
+      surfaceHex = readCssVar("--surface", "#1c1c1a");
+      accentHex = "#e32b2b";
     };
 
-    function draw(delta: number) {
-      ctx.clearRect(0, 0, viewport.width, viewport.height);
+    const resizeCanvas = () => {
+      const nextW = wrapper.clientWidth || window.innerWidth;
+      const nextH = wrapper.clientHeight || window.innerHeight;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (nextW > 0 && nextH > 0) {
+        const scaleX = width > 0 ? nextW / width : 1;
+        const scaleY = height > 0 ? nextH / height : 1;
+        for (let i = 0; i < MAX_NODES; i += 1) {
+          homeX[i] *= scaleX;
+          homeY[i] *= scaleY;
+          posX[i] *= scaleX;
+          posY[i] *= scaleY;
+        }
+      }
+
+      width = nextW;
+      height = nextH;
+      dpr = nextDpr;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const renderFrame = (dt: number) => {
+      const activeCount = Math.max(14, Math.round(baseCount * qualityScale));
+      const linkDist = ENGINE_CONFIG.LINK_DISTANCE * (width < 640 ? 0.78 : 0.85 + 0.15 * qualityScale);
+      const linkDistSq = linkDist * linkDist;
+      const pullRadius = ENGINE_CONFIG.NODE_PULL_RADIUS;
+      const pullRadiusSq = pullRadius * pullRadius;
 
       const isBusy = botState === "thinking" || botState === "routing";
-      const isListeningOrHappy = botState === "listening" || botState === "happy";
-      const isSleepy = botState === "sleepy";
+      const driftMult = reduced ? 0 : isBusy ? 2.4 : botState === "active" || botState === "listening" ? 1.4 : 0.75;
+      const dampFactor = Math.exp(-ENGINE_CONFIG.NODE_DAMPING * dt);
 
-      const speedMult = reduced ? 0 : isBusy ? 3.0 : isListeningOrHappy ? 1.7 : isSleepy ? 0.3 : 1;
-      const activeAccent = isListeningOrHappy ? "#22C55E" : accent;
-      const linkDist = viewport.width < 640 ? 115 : isBusy ? 185 : 155;
+      // Update ripples
+      for (let r = 0; r < MAX_RIPPLES; r += 1) {
+        if (rippleAlpha[r] > 0) {
+          rippleR[r] += 360 * dt;
+          rippleAlpha[r] = Math.max(0, rippleAlpha[r] - 0.85 * dt);
+        }
+      }
 
-      for (const node of nodes) {
-        node.x += node.vx * (delta / 16) * speedMult;
-        node.y += node.vy * (delta / 16) * speedMult;
+      // 1. Physics integration (cursor pull + home spring + exponential damping)
+      for (let i = 0; i < activeCount; i += 1) {
+        homeX[i] += driftX[i] * dt * driftMult;
+        homeY[i] += driftY[i] * dt * driftMult;
 
-        if (pointer.active && !reduced) {
-          const dx = node.x - pointer.x;
-          const dy = node.y - pointer.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 1 && dist < 140) {
-            const push = ((140 - dist) / 140) * 0.65;
-            node.x += (dx / dist) * push;
-            node.y += (dy / dist) * push;
+        if (homeX[i] < 16) { homeX[i] = 16; driftX[i] = Math.abs(driftX[i]); }
+        if (homeX[i] > width - 16) { homeX[i] = width - 16; driftX[i] = -Math.abs(driftX[i]); }
+        if (homeY[i] < 16) { homeY[i] = 16; driftY[i] = Math.abs(driftY[i]); }
+        if (homeY[i] > height - 16) { homeY[i] = height - 16; driftY[i] = -Math.abs(driftY[i]); }
+
+        // Restoring spring toward home
+        let ax = (homeX[i] - posX[i]) * ENGINE_CONFIG.NODE_HOME_SPRING;
+        let ay = (homeY[i] - posY[i]) * ENGINE_CONFIG.NODE_HOME_SPRING;
+
+        // Cursor gravitational pull with smooth distance falloff
+        if (pointerState.active && !reduced) {
+          const dx = pointerState.x - posX[i];
+          const dy = pointerState.y - posY[i];
+          const dSq = dx * dx + dy * dy;
+          if (dSq > 4 && dSq < pullRadiusSq) {
+            const d = Math.sqrt(dSq);
+            const falloff = 1 - d / pullRadius;
+            const pull = ENGINE_CONFIG.NODE_PULL_FORCE * falloff * falloff;
+            ax += (dx / d) * pull;
+            ay += (dy / d) * pull;
           }
         }
 
-        if (node.x < 0) { node.x = 0; node.vx *= -1; }
-        if (node.x > viewport.width) { node.x = viewport.width; node.vx *= -1; }
-        if (node.y < 0) { node.y = 0; node.vy *= -1; }
-        if (node.y > viewport.height) { node.y = viewport.height; node.vy *= -1; }
+        // Soft click ripple impulse
+        for (let r = 0; r < MAX_RIPPLES; r += 1) {
+          if (rippleAlpha[r] <= 0.02) continue;
+          const rdx = posX[i] - rippleX[r];
+          const rdy = posY[i] - rippleY[r];
+          const rd = Math.hypot(rdx, rdy);
+          const band = Math.abs(rd - rippleR[r]);
+          if (rd > 1 && band < 48) {
+            const kick = (1 - band / 48) * 520 * rippleAlpha[r];
+            ax += (rdx / rd) * kick;
+            ay += (rdy / rd) * kick;
+          }
+        }
+
+        velX[i] = (velX[i] + ax * dt) * dampFactor;
+        velY[i] = (velY[i] + ay * dt) * dampFactor;
+        posX[i] += velX[i] * dt;
+        posY[i] += velY[i] * dt;
       }
 
-      for (let i = 0; i < nodes.length; i += 1) {
-        const a = nodes[i];
-        for (let j = i + 1; j < nodes.length; j += 1) {
-          const b = nodes[j];
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
+      // 2. Clear opaque canvas (alpha: false)
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, width, height);
 
-          if (dist < linkDist) {
-            const strength = 1 - dist / linkDist;
-            const isHighlighted = a.accent || b.accent;
-            ctx.globalAlpha = strength * (isSleepy ? 0.14 : isBusy ? 0.55 : 0.34);
-            ctx.strokeStyle = isHighlighted ? activeAccent : ink;
-            ctx.lineWidth = isHighlighted ? 1.35 : 0.9;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
+      // 3. Populate uniform spatial hash grid for O(N) neighbor queries
+      const cellSize = Math.max(40, linkDist);
+      gridCols = Math.max(1, Math.ceil(width / cellSize));
+      gridRows = Math.max(1, Math.ceil(height / cellSize));
+      const totalCells = gridCols * gridRows;
+      if (cellHead.length < totalCells) {
+        cellHead = new Int16Array(totalCells);
+      }
+      cellHead.fill(-1, 0, totalCells);
 
-            if (
-              !reduced &&
-              !isSleepy &&
-              isHighlighted &&
-              packets.length < (isBusy ? 22 : 10) &&
-              Math.random() < (isBusy ? 0.018 : 0.004)
-            ) {
-              packets.push({
-                from: i,
-                to: j,
-                progress: 0,
-                speed: isBusy ? 0.035 : 0.016,
-                color: activeAccent,
-              });
+      for (let i = 0; i < activeCount; i += 1) {
+        const cx = Math.min(gridCols - 1, Math.max(0, (posX[i] / cellSize) | 0));
+        const cy = Math.min(gridRows - 1, Math.max(0, (posY[i] / cellSize) | 0));
+        const cell = cy * gridCols + cx;
+        cellNext[i] = cellHead[cell];
+        cellHead[cell] = i;
+      }
+
+      // 4. Collect edges into 3 alpha/color buckets
+      let dimPtr = 0;
+      let midPtr = 0;
+      let hotPtr = 0;
+      const heroTextZoneX = routeHome ? width * 0.44 : 0;
+
+      for (let i = 0; i < activeCount; i += 1) {
+        const ax = posX[i];
+        const ay = posY[i];
+        const cx = Math.min(gridCols - 1, Math.max(0, (ax / cellSize) | 0));
+        const cy = Math.min(gridRows - 1, Math.max(0, (ay / cellSize) | 0));
+
+        for (let oy = -1; oy <= 1; oy += 1) {
+          const ny = cy + oy;
+          if (ny < 0 || ny >= gridRows) continue;
+          for (let ox = -1; ox <= 1; ox += 1) {
+            const nx = cx + ox;
+            if (nx < 0 || nx >= gridCols) continue;
+            let j = cellHead[ny * gridCols + nx];
+            while (j !== -1) {
+              if (j > i) {
+                const bx = posX[j];
+                const by = posY[j];
+                const dx = ax - bx;
+                const dy = ay - by;
+                const dSq = dx * dx + dy * dy;
+
+                if (dSq < linkDistSq) {
+                  const mx = (ax + bx) * 0.5;
+                  const my = (ay + by) * 0.5;
+                  let nearCursor = false;
+
+                  if (pointerState.active) {
+                    const cdx = mx - pointerState.x;
+                    const cdy = my - pointerState.y;
+                    if (cdx * cdx + cdy * cdy < pullRadiusSq) nearCursor = true;
+                  }
+
+                  let nearRipple = false;
+                  for (let r = 0; r < MAX_RIPPLES; r += 1) {
+                    if (rippleAlpha[r] <= 0.05) continue;
+                    const rDist = Math.hypot(mx - rippleX[r], my - rippleY[r]);
+                    if (Math.abs(rDist - rippleR[r]) < 55) {
+                      nearRipple = true;
+                      break;
+                    }
+                  }
+
+                  if ((nearCursor || nearRipple || isBusy) && hotPtr + 4 <= hotEdges.length) {
+                    hotEdges[hotPtr++] = ax;
+                    hotEdges[hotPtr++] = ay;
+                    hotEdges[hotPtr++] = bx;
+                    hotEdges[hotPtr++] = by;
+                  } else if (mx >= heroTextZoneX && (isAccent[i] || isAccent[j]) && midPtr + 4 <= midEdges.length) {
+                    midEdges[midPtr++] = ax;
+                    midEdges[midPtr++] = ay;
+                    midEdges[midPtr++] = bx;
+                    midEdges[midPtr++] = by;
+                  } else if (dimPtr + 4 <= dimEdges.length) {
+                    dimEdges[dimPtr++] = ax;
+                    dimEdges[dimPtr++] = ay;
+                    dimEdges[dimPtr++] = bx;
+                    dimEdges[dimPtr++] = by;
+                  }
+                }
+              }
+              j = cellNext[j];
             }
           }
         }
-
-        if (pointer.active) {
-          const pdx = a.x - pointer.x;
-          const pdy = a.y - pointer.y;
-          const pdist = Math.hypot(pdx, pdy);
-          if (pdist < 185) {
-            ctx.globalAlpha = (1 - pdist / 185) * 0.6;
-            ctx.strokeStyle = activeAccent;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(pointer.x, pointer.y);
-            ctx.stroke();
-          }
-        }
       }
 
-      for (let i = packets.length - 1; i >= 0; i -= 1) {
-        const pkt = packets[i];
-        pkt.progress += pkt.speed * (delta / 16);
-        if (pkt.progress >= 1) {
-          packets.splice(i, 1);
-          continue;
-        }
-        const from = nodes[pkt.from];
-        const to = nodes[pkt.to];
-        if (!from || !to) continue;
-        const px = from.x + (to.x - from.x) * pkt.progress;
-        const py = from.y + (to.y - from.y) * pkt.progress;
+      // Draw batched edges (only 3 stroke calls total)
+      ctx.lineWidth = 1;
 
-        ctx.globalAlpha = 0.9;
-        ctx.fillStyle = pkt.color;
+      if (dimPtr > 0) {
+        ctx.strokeStyle = inkHex;
+        ctx.globalAlpha = 0.08;
         ctx.beginPath();
-        ctx.arc(px, py, isBusy ? 3 : 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (let i = waves.length - 1; i >= 0; i -= 1) {
-        const wave = waves[i];
-        wave.radius += 4.5 * (delta / 16);
-        wave.alpha -= 0.018 * (delta / 16);
-        if (wave.alpha <= 0) {
-          waves.splice(i, 1);
-          continue;
+        for (let p = 0; p < dimPtr; p += 4) {
+          ctx.moveTo(dimEdges[p], dimEdges[p + 1]);
+          ctx.lineTo(dimEdges[p + 2], dimEdges[p + 3]);
         }
-        ctx.globalAlpha = Math.max(0, wave.alpha);
-        ctx.strokeStyle = activeAccent;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      ctx.font = "500 10px 'DM Mono', monospace";
-      for (const node of nodes) {
-        ctx.globalAlpha = isSleepy ? 0.35 : node.accent ? 0.85 : 0.55;
-        ctx.fillStyle = node.accent ? activeAccent : ink;
+      if (midPtr > 0) {
+        ctx.strokeStyle = inkHex;
+        ctx.globalAlpha = 0.22;
         ctx.beginPath();
-        ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+        for (let p = 0; p < midPtr; p += 4) {
+          ctx.moveTo(midEdges[p], midEdges[p + 1]);
+          ctx.lineTo(midEdges[p + 2], midEdges[p + 3]);
+        }
+        ctx.stroke();
+      }
+
+      if (hotPtr > 0) {
+        ctx.strokeStyle = accentHex;
+        ctx.globalAlpha = isBusy ? 0.55 : 0.48;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (let p = 0; p < hotPtr; p += 4) {
+          ctx.moveTo(hotEdges[p], hotEdges[p + 1]);
+          ctx.lineTo(hotEdges[p + 2], hotEdges[p + 3]);
+        }
+        ctx.stroke();
+      }
+
+      // 5. Draw nodes + pixel-aligned labels + proximity tooltip
+      ctx.font = "500 11px 'DM Mono', monospace";
+      let hoveredLabelIdx = -1;
+
+      for (let i = 0; i < activeCount; i += 1) {
+        const x = posX[i];
+        const y = posY[i];
+        const inTextZone = routeHome && x < heroTextZoneX;
+        const labelled = routeHome && i < LABELS.length;
+
+        let hoverBoost = 0;
+        if (pointerState.active) {
+          const d = Math.hypot(x - pointerState.x, y - pointerState.y);
+          if (d < 72) {
+            hoverBoost = 1 - d / 72;
+            if (labelled) hoveredLabelIdx = i;
+          }
+        }
+
+        if (hoverBoost > 0.1 && labelled) {
+          ctx.globalAlpha = 0.25 * hoverBoost;
+          ctx.fillStyle = accentHex;
+          ctx.beginPath();
+          ctx.arc(x, y, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = inTextZone ? 0.16 : isAccent[i] ? 0.85 : 0.45;
+        ctx.fillStyle = isAccent[i] || hoverBoost > 0.2 ? accentHex : inkHex;
+        ctx.beginPath();
+        ctx.arc(x, y, radius[i] + hoverBoost * 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        if (node.label) {
-          ctx.globalAlpha = isSleepy ? 0.25 : isBusy ? 0.75 : 0.48;
-          ctx.fillStyle = ink;
-          ctx.fillText(node.label, node.x + 7, node.y + 3);
+        if (labelled) {
+          const lx = Math.round(x + 8);
+          const ly = Math.round(y + 4);
+          ctx.globalAlpha = hoverBoost > 0.1 ? 1 : inTextZone ? 0.25 : 0.55;
+          ctx.fillStyle = hoverBoost > 0.1 ? accentHex : inkHex;
+          ctx.fillText(LABELS[i].name, lx, ly);
         }
       }
 
+      // Draw crisp tooltip on hovered labelled node
+      if (hoveredLabelIdx !== -1) {
+        const item = LABELS[hoveredLabelIdx];
+        const tx = Math.min(width - 155, Math.round(posX[hoveredLabelIdx] + 10));
+        const ty = Math.max(28, Math.round(posY[hoveredLabelIdx] - 26));
+        const text = `${item.name} · ${item.meta}`;
+        const boxW = Math.ceil(ctx.measureText(text).width) + 14;
+
+        ctx.globalAlpha = 0.96;
+        ctx.fillStyle = surfaceHex;
+        ctx.fillRect(tx, ty, boxW, 20);
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tx + 0.5, ty + 0.5, boxW - 1, 19);
+
+        ctx.fillStyle = inkHex;
+        ctx.fillText(text, tx + 7, ty + 14);
+      }
+
       ctx.globalAlpha = 1;
-    }
-
-    const tick = (time: number) => {
-      frame = 0;
-      if (!mounted || !visible.value || document.hidden) return;
-      draw(Math.min(32, lastTime ? time - lastTime : 16));
-      lastTime = time;
-      frame = requestAnimationFrame(tick);
     };
 
-    const resume = () => {
-      if (!reduced && !frame && visible.value && !document.hidden) frame = requestAnimationFrame(tick);
+    const spawnRipple = (x: number, y: number) => {
+      if (reduced) return;
+      rippleX[rippleCursor] = x;
+      rippleY[rippleCursor] = y;
+      rippleR[rippleCursor] = 10;
+      rippleAlpha[rippleCursor] = 0.85;
+      rippleCursor = (rippleCursor + 1) % MAX_RIPPLES;
     };
 
-    const pointerMove = (event: PointerEvent) => {
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-      pointer.active = true;
-    };
-
-    const pointerDown = (event: PointerEvent) => {
-      if (reduced || waves.length > 4) return;
-      waves.push({ x: event.clientX, y: event.clientY, radius: 8, alpha: 0.45 });
-    };
-
-    const pointerLeave = () => {
-      pointer.active = false;
-    };
-
-    const onBotState = (event: Event) => {
-      const detail = (event as CustomEvent<BotState>).detail;
+    const onPointerDown = (e: PointerEvent) => spawnRipple(e.clientX, e.clientY);
+    const onBotState = (e: Event) => {
+      const detail = (e as CustomEvent<BotState>).detail;
       if (detail) botState = detail;
     };
 
-    const themeObserver = new MutationObserver(syncThemeColors);
+    const themeObserver = new MutationObserver(syncColors);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-    const observer =
+    const resizeObserver = new ResizeObserver(resizeCanvas);
+    resizeObserver.observe(wrapper);
+
+    const intersectObserver =
       "IntersectionObserver" in window
         ? new IntersectionObserver(
             ([entry]) => {
-              visible.value = entry.isIntersecting;
-              resume();
+              visible = entry.isIntersecting;
             },
             { threshold: 0 }
           )
         : null;
+    intersectObserver?.observe(wrapper);
 
-    observer?.observe(wrapper);
-    window.addEventListener("resize", resize);
+    initNodes();
+    resizeCanvas();
+    renderFrame(0.016);
+
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("ai-bot-state", onBotState);
-    document.addEventListener("visibilitychange", resume);
-    if (!reduced) {
-      window.addEventListener("pointermove", pointerMove, { passive: true });
-      window.addEventListener("pointerdown", pointerDown, { passive: true });
-      window.addEventListener("pointerleave", pointerLeave, { passive: true });
-    }
 
-    resize();
-    if (reduced) draw(0);
-    else resume();
+    const unsubscribe = reduced
+      ? () => {}
+      : subscribeFrame((dt) => {
+          if (visible) renderFrame(dt);
+        });
 
     return () => {
-      mounted = false;
-      if (frame) cancelAnimationFrame(frame);
+      unsubscribe();
       themeObserver.disconnect();
-      observer?.disconnect();
-      window.removeEventListener("resize", resize);
+      resizeObserver.disconnect();
+      intersectObserver?.disconnect();
+      window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("ai-bot-state", onBotState);
-      document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("pointermove", pointerMove);
-      window.removeEventListener("pointerdown", pointerDown);
-      window.removeEventListener("pointerleave", pointerLeave);
     };
-  }, [lowEnd, pathname, reduced, routeHome]);
+  }, [reduced, routeHome]);
 
   return (
     <div ref={wrapperRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
-      <canvas ref={canvasRef} className="absolute inset-0 opacity-80 dark:opacity-70" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,transparent_55%,var(--page-bg)_92%)] opacity-55" />
+      <canvas ref={canvasRef} className="block h-full w-full" />
     </div>
   );
 };
