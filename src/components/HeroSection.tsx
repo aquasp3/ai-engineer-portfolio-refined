@@ -36,6 +36,14 @@ const pagePaths = {
   contact: "/contact",
 };
 
+const pokeQuips = [
+  "hey! watch the hair!",
+  "compiling caffeine...",
+  "404: personal space",
+  "0.906 Top-3 accuracy btw",
+  "pong! latency: 12ms",
+];
+
 const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -59,12 +67,14 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
       aria-modal="true"
       aria-label="Resume Preview"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 sm:items-center sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ink-box flex h-[88svh] w-full max-w-4xl flex-col bg-[#181818] text-[#F4F2EC] shadow-[6px_6px_0px_#E12D26]"
+        className="ink-box animate-sheet-up flex h-[90svh] w-full max-w-4xl flex-col bg-[#181818] text-[#F4F2EC] shadow-[0_-6px_0px_#E12D26] sm:h-[88svh] sm:shadow-[6px_6px_0px_#E12D26]"
       >
+        <div className="mx-auto mt-2 h-1 w-10 bg-[#5C5B57] sm:hidden" aria-hidden="true" />
+
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#5C5B57] px-4 py-2.5">
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="inline-block h-2.5 w-2.5 bg-[#E12D26]" />
@@ -75,7 +85,7 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
             <a
               href={contact.resume}
               download="Sathvik-Konduri-Resume.pdf"
-              className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#E12D26] bg-[#E12D26] px-3 font-mono text-xs font-bold text-[#181818] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#F4F2EC]"
+              className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#E12D26] bg-[#E12D26] px-3 font-mono text-xs font-bold text-[#181818] transition-transform duration-150 active:scale-95"
             >
               <Download size={13} /> Download
             </a>
@@ -83,7 +93,7 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
               href={contact.resume}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#F4F2EC] px-3 font-mono text-xs text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:text-[#E12D26]"
+              className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#F4F2EC] px-3 font-mono text-xs text-[#F4F2EC] transition-colors hover:border-[#E12D26] hover:text-[#E12D26]"
             >
               <ExternalLink size={13} /> New Tab
             </a>
@@ -91,7 +101,7 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
               type="button"
               onClick={onClose}
               aria-label="Close resume modal"
-              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 border border-[#5C5B57] px-2.5 font-mono text-xs text-[#F4F2EC] transition-colors hover:border-[#E12D26] hover:text-[#E12D26]"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 border border-[#5C5B57] px-2.5 font-mono text-xs text-[#F4F2EC] transition-colors hover:border-[#E12D26] hover:text-[#E12D26]"
             >
               <X size={14} /> ESC
             </button>
@@ -99,18 +109,14 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
         </div>
 
         <div className="relative flex-1 bg-[#222220]">
-          <object
-            data={`${contact.resume}#view=FitH&toolbar=0`}
-            type="application/pdf"
-            className="h-full w-full"
-          >
+          <object data={`${contact.resume}#view=FitH&toolbar=0`} type="application/pdf" className="h-full w-full">
             <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center font-mono text-xs text-[#F4F2EC]">
-              <p>Inline PDF rendering is restricted on this mobile browser.</p>
+              <p>Tap below to view or save the high-res PDF on mobile.</p>
               <a
                 href={contact.resume}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 border border-[#E12D26] bg-[#E12D26] px-4 py-2.5 font-bold text-[#181818]"
+                className="inline-flex min-h-[44px] items-center gap-2 border border-[#E12D26] bg-[#E12D26] px-5 py-2.5 font-bold text-[#181818]"
               >
                 <ExternalLink size={14} /> Open Resume PDF
               </a>
@@ -122,26 +128,51 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
   );
 };
 
-const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
+const DeveloperCharacter = ({
+  state,
+  isTalking,
+  onPoke,
+}: {
+  state: CharacterState;
+  isTalking: boolean;
+  onPoke?: () => void;
+}) => {
   const rootRef = useRef<HTMLDivElement>(null);
-  const eyeRef = useRef<SVGGElement>(null);
+  const headRef = useRef<SVGGElement>(null);
+  const pupilRef = useRef<SVGGElement>(null);
+  const browRef = useRef<SVGGElement>(null);
   const target = useRef({ x: 0, y: 0 });
   const current = useRef({ x: 0, y: 0 });
   const visible = useRef(true);
+  const rubCount = useRef(0);
+  const rubTimer = useRef<number>(0);
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   const [blink, setBlink] = useState(false);
-  const [pulseKey, setPulseKey] = useState(0);
+  const [poked, setPoked] = useState(false);
+  const [rubbed, setRubbed] = useState(false);
+  const [quip, setQuip] = useState<string | null>(null);
+  const [mouthFrame, setMouthFrame] = useState(0);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root || reduced) return;
-    const move = (event: MouseEvent) => {
-      target.current.x = Math.max(-14, Math.min(14, (event.clientX / window.innerWidth - 0.5) * 28));
-      target.current.y = Math.max(-10, Math.min(10, (event.clientY / window.innerHeight - 0.5) * -20));
+
+    const updateTarget = (clientX: number, clientY: number) => {
+      const rect = root.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const dx = (clientX - centerX) / (window.innerWidth * 0.5);
+      const dy = (clientY - centerY) / (window.innerHeight * 0.5);
+      target.current.x = Math.max(-14, Math.min(14, dx * 18));
+      target.current.y = Math.max(-10, Math.min(10, dy * -14));
     };
+
+    const move = (event: PointerEvent) => updateTarget(event.clientX, event.clientY);
     const recenter = () => {
       target.current = { x: 0, y: 0 };
     };
+
     const observer =
       "IntersectionObserver" in window
         ? new IntersectionObserver(
@@ -151,262 +182,291 @@ const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
             { threshold: 0 }
           )
         : null;
+
     let frame = 0;
     const animate = () => {
       if (visible.current && !document.hidden) {
-        current.current.x += (target.current.x - current.current.x) * 0.12;
-        current.current.y += (target.current.y - current.current.y) * 0.12;
+        current.current.x += (target.current.x - current.current.x) * 0.14;
+        current.current.y += (target.current.y - current.current.y) * 0.14;
+
         root.style.transform = `perspective(750px) rotateX(${current.current.y}deg) rotateY(${current.current.x}deg)`;
-        const glanceX = state === "thinking" ? 5 : Math.max(-6, Math.min(6, current.current.x / 2.2));
-        const glanceY = state === "thinking" ? -3 : Math.max(-5, Math.min(5, current.current.y / 2.2));
-        eyeRef.current?.style.setProperty("transform", `translate3d(${glanceX}px, ${glanceY}px, 0)`);
+
+        const lookX = state === "thinking" ? 4.5 : Math.max(-5, Math.min(5, current.current.x * 0.38));
+        const lookY = state === "thinking" ? -3 : Math.max(-3.5, Math.min(3.5, -current.current.y * 0.35));
+        pupilRef.current?.style.setProperty("transform", `translate3d(${lookX}px, ${lookY}px, 0)`);
+
+        const headTilt = poked ? -6 : state === "confused" ? 7 : current.current.x * 0.35;
+        headRef.current?.style.setProperty("transform", `rotate(${headTilt}deg)`);
+
+        const browLift = state === "listening" || rubbed ? -3.5 : state === "confused" ? -2 : 0;
+        browRef.current?.style.setProperty("transform", `translate3d(0, ${browLift}px, 0)`);
       }
       frame = requestAnimationFrame(animate);
     };
+
     observer?.observe(root);
-    window.addEventListener("mousemove", move);
+    window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("mouseleave", recenter);
     frame = requestAnimationFrame(animate);
+
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
-      window.removeEventListener("mousemove", move);
+      window.removeEventListener("pointermove", move);
       window.removeEventListener("mouseleave", recenter);
     };
-  }, [reduced, state]);
+  }, [reduced, state, poked, rubbed]);
 
   useEffect(() => {
     if (reduced) return;
     const timer = window.setInterval(() => {
       setBlink(true);
-      window.setTimeout(() => setBlink(false), 140);
-    }, 3600);
+      window.setTimeout(() => setBlink(false), 130);
+    }, 3400);
     return () => window.clearInterval(timer);
   }, [reduced]);
 
+  useEffect(() => {
+    if (!isTalking || reduced) {
+      setMouthFrame(0);
+      return;
+    }
+    const talkTimer = window.setInterval(() => {
+      setMouthFrame((prev) => (prev + 1) % 3);
+    }, 110);
+    return () => window.clearInterval(talkTimer);
+  }, [isTalking, reduced]);
+
   const isBusy = state === "thinking" || state === "routing";
   const isSleepy = state === "sleepy";
-  const coreColor =
-    state === "happy" || state === "listening" ? "#22C55E" : isSleepy ? "#6B6A65" : "#E12D26";
+  const badgeColor =
+    state === "happy" || state === "listening" || rubbed
+      ? "#22C55E"
+      : isSleepy
+        ? "#6B6A65"
+        : "#E12D26";
 
-  const triggerScan = () => {
-    if (!reduced) setPulseKey((k) => k + 1);
+  const handlePoke = () => {
+    onPoke?.();
+    setPoked(true);
+    setRubbed(false);
+    const randomQuip = pokeQuips[Math.floor(Math.random() * pokeQuips.length)];
+    setQuip(randomQuip);
+    window.setTimeout(() => setPoked(false), 650);
+    window.setTimeout(() => setQuip((q) => (q === randomQuip ? null : q)), 2200);
+  };
+
+  const handleHairRub = () => {
+    if (reduced || poked) return;
+    rubCount.current += 1;
+    window.clearTimeout(rubTimer.current);
+    rubTimer.current = window.setTimeout(() => {
+      rubCount.current = 0;
+    }, 600);
+
+    if (rubCount.current >= 5 && !rubbed) {
+      rubCount.current = 0;
+      setRubbed(true);
+      setQuip("focus mode: ON");
+      window.setTimeout(() => setRubbed(false), 1600);
+      window.setTimeout(() => setQuip((q) => (q === "focus mode: ON" ? null : q)), 2000);
+    }
   };
 
   return (
     <div
       ref={rootRef}
-      onClick={triggerScan}
-      onMouseEnter={triggerScan}
-      aria-hidden="true"
-      className="group order-2 relative mx-auto w-[65%] max-w-[235px] cursor-pointer select-none transition-transform duration-200 lg:order-1 lg:w-full lg:max-w-[280px]"
+      onClick={handlePoke}
+      onPointerMove={handleHairRub}
+      role="button"
+      tabIndex={0}
+      aria-label="Interactive Sathvik avatar — tap to interact"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handlePoke();
+        }
+      }}
+      className="group order-2 relative mx-auto w-[58%] max-w-[215px] cursor-pointer select-none transition-transform duration-150 active:scale-95 lg:order-1 lg:w-full lg:max-w-[265px]"
     >
       <style>{`
-        @keyframes aiHover {
+        @keyframes devBreathe {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-7px); }
+          50% { transform: translateY(-4px); }
         }
-        @keyframes aiOrbitCW {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-        @keyframes aiOrbitCCW {
-          0% { transform: rotate(360deg); }
-          100% { transform: rotate(0deg); }
-        }
-        @keyframes aiScanWave {
-          0% { r: 34; opacity: 0.85; stroke-width: 3; }
-          100% { r: 96; opacity: 0; stroke-width: 1; }
-        }
-        @keyframes aiEqBar {
-          0%, 100% { transform: scaleY(0.35); }
-          50% { transform: scaleY(1); }
-        }
-        @keyframes aiZzz {
+        @keyframes devZzz {
           0% { opacity: 0; transform: translate(0, 4px); }
           50% { opacity: 1; }
           100% { opacity: 0; transform: translate(10px, -16px); }
         }
+        @keyframes quipPop {
+          0% { opacity: 0; transform: translateY(6px) scale(0.92); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
       `}</style>
 
-      <svg viewBox="0 0 260 250" className="w-full overflow-visible transition-transform duration-200 group-hover:scale-105">
-        {pulseKey > 0 && !reduced && (
-          <circle
-            key={pulseKey}
-            cx="130"
-            cy="122"
-            r="34"
-            fill="none"
-            stroke={coreColor}
-            style={{ animation: "aiScanWave 0.75s cubic-bezier(.22,1,.36,1) forwards" }}
-          />
-        )}
-
-        <g
-          style={{
-            transformOrigin: "130px 122px",
-            animation: reduced || isSleepy ? "none" : `aiOrbitCW ${isBusy ? "3s" : "18s"} linear infinite`,
-          }}
+      {(quip || state === "confused") && (
+        <div
+          style={{ animation: "quipPop 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards" }}
+          className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap border-2 border-[var(--ink)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--ink)] shadow-[3px_3px_0px_#E12D26]"
         >
-          <circle
-            cx="130"
-            cy="122"
-            r="84"
-            fill="none"
-            stroke="var(--ink)"
-            strokeWidth="1.5"
-            strokeDasharray="6 10 2 10"
-            opacity="0.35"
-          />
-          <circle cx="130" cy="38" r="4.5" fill={coreColor} stroke="var(--ink)" strokeWidth="2" />
-          <circle cx="214" cy="122" r="4" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2" />
-          <circle cx="130" cy="206" r="4.5" fill={coreColor} stroke="var(--ink)" strokeWidth="2" />
-          <circle cx="46" cy="122" r="4" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2" />
+          {quip ?? "huh? try 'help'"}
+        </div>
+      )}
+
+      <svg viewBox="0 0 260 250" className="w-full overflow-visible">
+        <g stroke="var(--ink)" strokeWidth="3.5" fill="none" strokeLinecap="square" opacity="0.7">
+          <path d="M44 48H28v16" />
+          <path d="M216 48h16v16" />
+          <path d="M44 202H28v-16" />
+          <path d="M216 202h16v-16" />
         </g>
 
-        <g
-          style={{
-            transformOrigin: "130px 122px",
-            animation: reduced || isSleepy ? "none" : `aiOrbitCCW ${isBusy ? "2.2s" : "12s"} linear infinite`,
-          }}
-        >
-          <circle
-            cx="130"
-            cy="122"
-            r="66"
-            fill="none"
-            stroke={coreColor}
-            strokeWidth="2"
-            strokeDasharray="18 24"
-            opacity="0.65"
-          />
-        </g>
-
-        <g stroke="var(--ink)" strokeWidth="3.5" fill="none" strokeLinecap="square">
-          <path d="M52 64H38v16" />
-          <path d="M208 64h14v16" />
-          <path d="M52 180H38v-16" />
-          <path d="M208 180h14v-16" />
-        </g>
-
-        <g style={{ animation: reduced || isSleepy ? "none" : "aiHover 3.2s ease-in-out infinite" }}>
-          <line x1="108" y1="68" x2="102" y2="48" stroke="var(--ink)" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="101" cy="45" r="4" fill={coreColor} stroke="var(--ink)" strokeWidth="2.5" />
-          <line x1="152" y1="68" x2="158" y2="48" stroke="var(--ink)" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="159" cy="45" r="4" fill={coreColor} stroke="var(--ink)" strokeWidth="2.5" />
-
-          <rect x="66" y="102" width="12" height="36" rx="2" fill={coreColor} stroke="var(--ink)" strokeWidth="3.5" />
-          <rect x="182" y="102" width="12" height="36" rx="2" fill={coreColor} stroke="var(--ink)" strokeWidth="3.5" />
-
-          <polygon
-            points="92,68 168,68 184,84 184,156 168,172 92,172 76,156 76,84"
-            fill="var(--surface)"
+        <g style={{ animation: reduced || isSleepy ? "none" : "devBreathe 3.4s ease-in-out infinite" }}>
+          <path
+            d="M58 218 C62 178, 86 168, 130 168 C174 168, 198 178, 202 218 Z"
+            fill="#181818"
             stroke="var(--ink)"
             strokeWidth="4"
           />
+          <path d="M104 170 L130 198 L156 170" fill="none" stroke="#E12D26" strokeWidth="3.5" strokeLinejoin="round" />
+          <line x1="112" y1="184" x2="112" y2="206" stroke="#F4F2EC" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="148" y1="184" x2="148" y2="206" stroke="#F4F2EC" strokeWidth="2.5" strokeLinecap="round" />
 
-          <rect x="88" y="84" width="84" height="56" rx="6" fill="#181818" stroke="var(--ink)" strokeWidth="3" />
+          <rect x="116" y="144" width="28" height="28" rx="6" fill="#D99B72" stroke="var(--ink)" strokeWidth="3.5" />
 
-          <g stroke="#F4F2EC" strokeWidth="1" opacity="0.08">
-            <line x1="90" y1="96" x2="170" y2="96" />
-            <line x1="90" y1="108" x2="170" y2="108" />
-            <line x1="90" y1="120" x2="170" y2="120" />
-            <line x1="90" y1="132" x2="170" y2="132" />
-          </g>
+          <g ref={headRef} style={{ transformOrigin: "130px 112px", transition: "transform 160ms ease-out" }}>
+            <rect x="74" y="102" width="14" height="24" rx="7" fill="#D99B72" stroke="var(--ink)" strokeWidth="3.5" />
+            <rect x="172" y="102" width="14" height="24" rx="7" fill="#D99B72" stroke="var(--ink)" strokeWidth="3.5" />
 
-          <g ref={eyeRef}>
-            {isSleepy ? (
-              <line x1="112" y1="112" x2="148" y2="112" stroke={coreColor} strokeWidth="4" strokeLinecap="round" />
-            ) : blink ? (
-              <line x1="108" y1="112" x2="152" y2="112" stroke={coreColor} strokeWidth="4" strokeLinecap="round" />
-            ) : state === "happy" ? (
+            <path
+              d="M84 88 C84 54, 176 54, 176 88 L174 124 C174 148, 152 158, 130 158 C108 158, 86 148, 86 124 Z"
+              fill="#E5A97E"
+              stroke="var(--ink)"
+              strokeWidth="4"
+            />
+
+            <path
+              d="M80 92 C76 56, 102 36, 134 38 C164 38, 184 56, 180 92 C175 74, 162 66, 146 68 C132 60, 112 62, 96 72 C88 76, 83 84, 80 92 Z"
+              fill="#181818"
+              stroke="var(--ink)"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M112 40 C124 28, 144 30, 152 42"
+              fill="none"
+              stroke="var(--ink)"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              style={{
+                transform: rubbed ? "translateY(-3px) rotate(-6deg)" : "none",
+                transformOrigin: "130px 40px",
+                transition: "transform 150ms ease",
+              }}
+            />
+
+            <g ref={browRef}>
               <path
-                d="M112 117L130 103L148 117"
+                d={state === "confused" ? "M98 92 Q108 86 118 92" : "M98 94 Q108 90 118 94"}
                 fill="none"
-                stroke={coreColor}
-                strokeWidth="5"
+                stroke="#181818"
+                strokeWidth="3.5"
                 strokeLinecap="round"
-                strokeLinejoin="round"
               />
-            ) : state === "confused" ? (
-              <text
-                x="130"
-                y="122"
-                textAnchor="middle"
-                fill="#E12D26"
-                fontFamily="monospace"
-                fontWeight="bold"
-                fontSize="28"
-              >
-                ?
-              </text>
+              <path
+                d={state === "confused" ? "M142 88 Q152 82 162 90" : "M142 94 Q152 90 162 94"}
+                fill="none"
+                stroke="#181818"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+            </g>
+
+            {poked ? (
+              <g stroke="#181818" strokeWidth="3.5" strokeLinecap="round" fill="none">
+                <path d="M98 102 L114 108 L98 114" />
+                <path d="M162 102 L146 108 L162 114" />
+              </g>
+            ) : isSleepy || blink ? (
+              <g stroke="#181818" strokeWidth="3.5" strokeLinecap="round">
+                <line x1="98" y1="108" x2="118" y2="108" />
+                <line x1="142" y1="108" x2="162" y2="108" />
+              </g>
+            ) : state === "happy" || rubbed ? (
+              <g stroke="#181818" strokeWidth="3.5" strokeLinecap="round" fill="none">
+                <path d="M98 110 Q108 100 118 110" />
+                <path d="M142 110 Q152 100 162 110" />
+              </g>
             ) : (
               <>
-                <circle
-                  cx="130"
-                  cy="112"
-                  r={state === "listening" || isBusy ? 16 : 13}
-                  fill="none"
-                  stroke={coreColor}
-                  strokeWidth="3.5"
-                />
-                <circle cx="130" cy="112" r={state === "listening" || isBusy ? 8 : 6} fill={coreColor} />
-                <circle cx="134" cy="108" r="2.5" fill="#FAF9F5" />
+                <circle cx="108" cy="108" r="9.5" fill="#FAF9F5" stroke="#181818" strokeWidth="2.8" />
+                <circle cx="152" cy="108" r="9.5" fill="#FAF9F5" stroke="#181818" strokeWidth="2.8" />
+                <g ref={pupilRef}>
+                  <circle cx="108" cy="108" r={isBusy ? 4.8 : 4} fill="#181818" />
+                  <circle cx="110" cy="106" r="1.5" fill="#FAF9F5" />
+                  <circle cx="152" cy="108" r={isBusy ? 4.8 : 4} fill="#181818" />
+                  <circle cx="154" cy="106" r="1.5" fill="#FAF9F5" />
+                </g>
               </>
+            )}
+
+            <path
+              d="M130 110 L127 123 L133 124"
+              fill="none"
+              stroke="#181818"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+
+            {poked ? (
+              <ellipse cx="130" cy="138" rx="6" ry="7" fill="#181818" />
+            ) : isTalking && mouthFrame === 1 ? (
+              <ellipse cx="130" cy="137" rx="9" ry="5.5" fill="#181818" />
+            ) : isTalking && mouthFrame === 2 ? (
+              <path d="M120 135 Q130 144 140 135 Z" fill="#181818" />
+            ) : state === "happy" || rubbed ? (
+              <path d="M117 134 Q130 146 143 134" fill="none" stroke="#181818" strokeWidth="3.5" strokeLinecap="round" />
+            ) : state === "confused" ? (
+              <path d="M121 139 Q130 134 139 139" fill="none" stroke="#181818" strokeWidth="3" strokeLinecap="round" />
+            ) : (
+              <path d="M120 136 Q130 141 140 136" fill="none" stroke="#181818" strokeWidth="3.2" strokeLinecap="round" />
             )}
           </g>
 
-          <g transform="translate(106, 150)">
-            {[0, 1, 2, 3, 4].map((bar) => (
-              <rect
-                key={bar}
-                x={bar * 10}
-                y="0"
-                width="6"
-                height="12"
-                fill={isSleepy ? "#6B6A65" : coreColor}
-                style={{
-                  transformOrigin: `${bar * 10 + 3}px 12px`,
-                  animation:
-                    reduced || isSleepy
-                      ? "none"
-                      : `aiEqBar ${isBusy ? "0.28s" : state === "listening" ? "0.4s" : "1.1s"} ease-in-out ${bar * 0.12}s infinite`,
-                }}
-              />
-            ))}
-          </g>
-
-          <path d="M110 172h40l-8 12h-24z" fill="var(--ink)" />
+          <path d="M78 214 L88 184 L172 184 L182 214 Z" fill="var(--surface)" stroke="var(--ink)" strokeWidth="3.5" />
+          <circle cx="130" cy="199" r="4" fill="#E12D26" />
         </g>
 
         {isSleepy && !reduced && (
           <g fill="var(--ink)" fontFamily="monospace" fontWeight="bold">
-            <text x="188" y="76" fontSize="13" style={{ animation: "aiZzz 2.2s ease-out infinite" }}>
+            <text x="186" y="72" fontSize="13" style={{ animation: "devZzz 2.2s ease-out infinite" }}>
               z
             </text>
-            <text x="200" y="60" fontSize="16" style={{ animation: "aiZzz 2.2s ease-out 0.7s infinite" }}>
+            <text x="198" y="56" fontSize="16" style={{ animation: "devZzz 2.2s ease-out 0.7s infinite" }}>
               Z
             </text>
           </g>
         )}
       </svg>
 
-      <span className="absolute -bottom-1 right-2 inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--ink)] shadow-[2px_2px_0px_var(--ink)] transition-all duration-150 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0px_var(--accent)]">
+      <span className="absolute -bottom-1 right-2 inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--ink)] shadow-[2px_2px_0px_var(--ink)] transition-transform duration-150 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5">
         <span
           className={`inline-block h-2 w-2 rounded-full ${isBusy || state === "listening" ? "animate-ping" : ""}`}
-          style={{ backgroundColor: coreColor }}
+          style={{ backgroundColor: badgeColor }}
         />
-        ai.core: {state}
+        node: {state}
       </span>
     </div>
   );
 };
 
-const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
+const TerminalBot = ({ onOpenResume }: { onOpenResume?: () => void }) => {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
-  const lineId = useRef(1);
+  const lineId = useRef(3);
   const historyIndex = useRef(-1);
   const running = useRef(false);
   const timers = useRef<number[]>([]);
@@ -414,10 +474,12 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [lines, setLines] = useState<TerminalLine[]>([
-    { id: 0, content: 'type "help" or tap a button below', tone: "accent" },
+    { id: 0, content: "stack: PyTorch · FastAPI · FAISS · LangGraph · YOLOv8", tone: "normal" },
+    { id: 1, content: "shipped: 0.906 Top-3 RAG · 60-min ER Forecast · EN/TE TTS", tone: "normal" },
+    { id: 2, content: 'type "help", tap a chip below, or poke my avatar', tone: "accent" },
   ]);
   const [typing, setTyping] = useState<{ id: number; full: string; visible: string } | null>(
-    reduced ? null : { id: 0, full: 'type "help" or tap a button below', visible: "" }
+    reduced ? null : { id: 2, full: 'type "help", tap a chip below, or poke my avatar', visible: "" }
   );
   const [state, setState] = useState<CharacterState>("idle");
 
@@ -459,7 +521,7 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
     if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
   }, [lines, typing]);
   useEffect(() => {
-    const sleep = window.setTimeout(() => setState("sleepy"), 20000);
+    const sleep = window.setTimeout(() => setState("sleepy"), 45000);
     return () => window.clearTimeout(sleep);
   }, [input, lines, state]);
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
@@ -593,15 +655,12 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
       return;
     }
     if (name === "resume" || (name === "open" && argument === "resume")) {
-      onOpenResume();
+      onOpenResume?.();
+      window.dispatchEvent(new Event("open-resume-modal"));
       append(
-        <button
-          type="button"
-          onClick={onOpenResume}
-          className="cursor-pointer text-[var(--accent)] underline hover:opacity-80"
-        >
-          previewing resume.pdf inline ↗
-        </button>,
+        <a href={contact.resume} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">
+          open resume.pdf ↗
+        </a>,
         "accent"
       );
       finish("happy");
@@ -649,7 +708,7 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
     const suggestion = match?.suggestion;
     append(
       <span>
-        unknown command: {command}
+        command not found: {command}
         {suggestion && (
           <>
             {" "}
@@ -705,13 +764,13 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
   };
 
   return (
-    <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)] lg:gap-8">
-      <DeveloperCharacter state={state} />
-      <div className="order-1 min-w-0 ink-box bg-[#181818] p-4 text-[#F4F2EC] shadow-[4px_4px_0px_#E12D26] transition-all duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0px_#E12D26] sm:p-5 lg:order-2">
+    <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] lg:gap-7">
+      <DeveloperCharacter state={state} isTalking={Boolean(typing)} onPoke={wake} />
+      <div className="order-1 min-w-0 ink-box bg-[#181818] p-4 text-[#F4F2EC] shadow-[4px_4px_0px_#E12D26] transition-transform duration-200 sm:p-5 lg:order-2">
         <div
           ref={outputRef}
           aria-live="polite"
-          className="h-[clamp(180px,35svh,280px)] overflow-y-auto font-mono text-xs leading-6 sm:h-[clamp(220px,32svh,300px)]"
+          className="h-[clamp(165px,30svh,250px)] overflow-y-auto font-mono text-xs leading-6 sm:h-[clamp(210px,32svh,285px)]"
         >
           {lines.map((line) => (
             <div key={line.id} className={line.tone === "error" || line.tone === "accent" ? "text-[#E12D26]" : ""}>
@@ -756,13 +815,13 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
           />
           <span className="ml-1 h-4 w-2 animate-pulse bg-[#E12D26]" aria-hidden="true" />
         </form>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {["projects", "skills", "experience", "blogs", "resume", "contact"].map((command) => (
             <button
               key={command}
               type="button"
               onClick={() => run(command)}
-              className="min-h-[44px] cursor-pointer border border-[#F4F2EC] px-3 font-mono text-[11px] text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:bg-[#E12D26] hover:text-[#181818] hover:shadow-[3px_3px_0px_#F4F2EC] active:translate-x-0 active:translate-y-0 active:shadow-none"
+              className="min-h-[42px] shrink-0 cursor-pointer border border-[#F4F2EC] px-3 font-mono text-[11px] text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:bg-[#E12D26] hover:text-[#181818] hover:shadow-[3px_3px_0px_#F4F2EC] active:scale-95"
             >
               {command}
             </button>
@@ -774,64 +833,59 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
 };
 
 const HeroSection = () => {
-  const [resumeOpen, setResumeOpen] = useState(false);
+  const triggerResume = () => window.dispatchEvent(new Event("open-resume-modal"));
 
   return (
-    <>
-      <section className="layout-shell grid min-h-[calc(100svh-76px)] items-center gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[clamp(24px,4vw,64px)] lg:py-8">
-        <div>
-          <p className="inline-block font-mono text-xs uppercase tracking-widest text-[var(--accent)] transition-transform duration-200 hover:translate-x-1">
-            01 // HYDERABAD, IN
-          </p>
-          <h1 className="font-display group mt-5 select-none text-[clamp(2.5rem,12vw,4rem)] leading-[0.95] lg:text-[clamp(4rem,7vw,6.5rem)]">
-            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">Sathvik</span>
-            <br />
-            <span className="inline-block text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-2">
-              Konduri.
-            </span>
-          </h1>
-          <p className="mt-6 max-w-[60ch] text-lg leading-8 text-[var(--muted-ink)]">
-            Based in Hyderabad. Turning rough ideas into things that work.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-4">
-            <button
-              type="button"
-              onClick={() => setResumeOpen(true)}
-              className="ink-btn-secondary cursor-pointer px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-            >
-              <FileText size={16} /> Resume
-            </button>
-            <a
-              href={contact.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-            >
-              <Github size={16} /> GitHub
-            </a>
-            <a
-              href={contact.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-            >
-              <Linkedin size={16} /> LinkedIn
-            </a>
-            <a
-              href={contact.mailto}
-              className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-            >
-              <Mail size={16} /> Email
-            </a>
-          </div>
+    <section className="layout-shell grid min-h-[calc(100svh-84px)] items-center gap-7 py-6 sm:py-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:gap-[clamp(24px,4vw,56px)] lg:py-8">
+      <div>
+        <div className="inline-flex items-center gap-2 border-2 border-[var(--ink)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider shadow-[2px_2px_0px_var(--accent)]">
+          <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+          <span>OPEN TO AI/ML ROLES // HYDERABAD, IN</span>
         </div>
-        <div className="min-w-0">
-          <TerminalBot onOpenResume={() => setResumeOpen(true)} />
-        </div>
-      </section>
 
-      <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
-    </>
+        <h1 className="font-display group mt-5 select-none text-[clamp(2.75rem,13vw,4.25rem)] leading-[0.94] lg:text-[clamp(4rem,6.8vw,6.25rem)]">
+          <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">Sathvik</span>
+          <br />
+          <span className="inline-block text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-2">
+            Konduri.
+          </span>
+        </h1>
+
+        <p className="mt-5 max-w-[54ch] text-base leading-7 text-[var(--muted-ink)] sm:text-lg sm:leading-8">
+          Final-year CS (AI & ML) engineer building low-latency retrieval engines, real-time computer vision pipelines,
+          and bilingual speech systems—benchmarked before they ship.
+        </p>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-3.5">
+          <button type="button" onClick={triggerResume} className="ink-btn-primary cursor-pointer px-4">
+            <FileText size={16} /> Resume
+          </button>
+          <a
+            href={contact.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ink-btn-secondary px-4"
+          >
+            <Github size={16} /> GitHub
+          </a>
+          <a
+            href={contact.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ink-btn-secondary px-4"
+          >
+            <Linkedin size={16} /> LinkedIn
+          </a>
+          <a href={contact.mailto} className="ink-btn-secondary px-4">
+            <Mail size={16} /> Email
+          </a>
+        </div>
+      </div>
+
+      <div className="min-w-0">
+        <TerminalBot onOpenResume={triggerResume} />
+      </div>
+    </section>
   );
 };
 
