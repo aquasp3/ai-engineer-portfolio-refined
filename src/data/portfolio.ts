@@ -1,10 +1,10 @@
 export const contact = {
   email: "sathvikkonduri14@gmail.com",
   mailto: "mailto:sathvikkonduri14@gmail.com",
-  linkedin: "https://www.linkedin.com/in/sathvik-konduri",
+  linkedin: "https://www.linkedin.com/in/sathvik-konduri/",
   github: "https://github.com/aquasp3",
   medium: "https://medium.com/@sathvikkonduri14",
-  portfolio: "https://sathvikkonduri.vercel.app",
+  portfolio: "https://sathvikkonduri.vercel.app/",
   resume: "/Sathvik-Konduri-Resume.pdf",
 };
 
@@ -26,6 +26,7 @@ export type Project = {
 export type BlogPost = {
   title: string;
   subtitle: string;
+  category?: string;
   date: string;
   readTime: string;
   tags: string[];
@@ -34,51 +35,93 @@ export type BlogPost = {
 
 export const projects: Project[] = [
   {
-    title: "Hybrid Semantic FAQ Retrieval Engine",
+    title: "Deccan FAQ Search — Hybrid Semantic Retrieval Engine",
     tag: "FAISS / BGE-SMALL / CROSS-ENCODER / FASTAPI",
     category: "RAG & Agents",
-    summary: "Two-stage lexical and dense banking FAQ search engine with cross-encoder re-ranking and out-of-scope rejection.",
-    outcome: "0.906 Top-3 accuracy, 81.2% out-of-scope rejection, and ~82ms P95 latency across 80 queries.",
+    summary:
+      "Two-stage lexical and dense banking FAQ search engine with Hinglish idiom expansion, cross-encoder re-ranking, and out-of-scope rejection.",
+    outcome:
+      "0.844 Top-1 / 0.906 Top-3 accuracy, 0.872 MRR, 81.2% OOS rejection, and 68.8ms avg (82.0ms P95) latency across 80 queries.",
     repo: "deccan-faq-search",
-    metrics: ["Top-3: 0.906", "P95: ~82ms", "OOS Rejection: 81.2%"],
-    stack: ["Python", "FastAPI", "FAISS", "Sentence Transformers", "TF-IDF"],
+    metrics: ["Top-3: 0.906", "P95: 82.0ms", "OOS Rejection: 81.2%"],
+    stack: ["Python", "FastAPI", "FAISS", "Sentence Transformers", "Cross-Encoder", "TF-IDF"],
     stages: [
-      { label: "Hybrid Search", note: "Combines TF-IDF sparse matching with BAAI/bge-small-en-v1.5 FAISS embeddings." },
-      { label: "Re-Ranker", note: "Cross-encoder (ms-marco-MiniLM-L-6-v2) re-scores top candidates for precision." },
-      { label: "OOS Guardrail", note: "Confidence thresholding rejects 81.2% of out-of-scope queries cleanly." },
-      { label: "FastAPI", note: "Serves ranked answers at ~82ms P95 end-to-end latency." },
+      {
+        label: "Normalization",
+        note: "Expands Romanized Hinglish idioms and recovers typos via fuzzy token snapping.",
+      },
+      {
+        label: "Hybrid Search",
+        note: "Fuses word/char TF-IDF with BAAI/bge-small-en-v1.5 embeddings in FAISS.",
+      },
+      {
+        label: "Re-Ranker",
+        note: "Cross-encoder (ms-marco-MiniLM-L-6-v2) re-scores Top-10 candidates and rejects 81.2% OOS queries.",
+      },
+      {
+        label: "FastAPI",
+        note: "Serves ranked answers at 68.8ms avg (82.0ms P95) end-to-end latency.",
+      },
     ],
   },
   {
-    title: "Dual-Language English–Telugu TTS Pipeline",
-    tag: "FASTSPEECH 2 / PYTORCH / SPEECH AI",
+    title: "PULSE — ER Operations & Queue Forecasting System",
+    tag: "YOLOV8 / TENSORFLOW-KERAS / FLASK / STREAMLIT",
     category: "Speech & CV",
-    summary: "End-to-end FastSpeech 2 acoustic Text-to-Speech model trained across English (Svarah) and Telugu speech corpora.",
-    outcome: "12,000 training steps with custom character-level alignment and variance adaptor analysis.",
+    summary:
+      "Decoupled emergency room CCTV person-detection pipeline with atomic 1 Hz headcount logging and 60-minute LSTM/GRU surge forecasting.",
+    outcome:
+      "Real-time MJPEG detection, crash-safe atomic CSV logging, and zero-flicker clinical triage escalation alerts.",
+    repo: "er-cctv-queue-monitor",
+    metrics: ["60-Min Forecast", "1 Hz Atomic Log", "YOLOv8 + LSTM/GRU"],
+    stack: ["Python", "YOLOv8", "TensorFlow/Keras", "Flask", "OpenCV", "Streamlit"],
+    stages: [
+      {
+        label: "Flask + YOLOv8",
+        note: "Streams MJPEG video while logging 1 Hz headcounts via atomic file swaps (tempfile + os.replace).",
+      },
+      {
+        label: "LSTM / GRU",
+        note: "2-layer sequence models forecast 60-minute patient demand with moving-average fallbacks.",
+      },
+      {
+        label: "Triage Engine",
+        note: "Percentile-calibrated thresholds trigger automated clinical staffing escalation protocols.",
+      },
+      {
+        label: "Dashboard",
+        note: "Zero-flicker Streamlit UI (@st.fragment 1s refresh) tracks live 18-seat room occupancy.",
+      },
+    ],
+  },
+  {
+    title: "English & Telugu FastSpeech 2 Text-to-Speech",
+    tag: "FASTSPEECH 2 / HIFI-GAN / PYTORCH / CUDA",
+    category: "Speech & CV",
+    summary:
+      "Separate FastSpeech 2 acoustic models with HiFi-GAN universal vocoding trained on Svarah English and IndicTTS Telugu corpora.",
+    outcome:
+      "7,324 aligned utterances trained for 12,000 steps with custom Telugu Unicode normalization and variance adaptor diagnostics.",
     repo: "fastspeech2-dual-tts-english-telugu",
-    metrics: ["12k Steps", "Bilingual: EN + TE"],
-    stack: ["Python", "PyTorch", "FastSpeech 2", "Speech Processing"],
+    metrics: ["12k Steps", "7,324 Utterances", "HiFi-GAN"],
+    stack: ["Python", "PyTorch", "FastSpeech 2", "HiFi-GAN", "CUDA"],
     stages: [
-      { label: "Alignment", note: "Custom character-level alignment maps bilingual phonemes and durations." },
-      { label: "Variance", note: "Variance adaptor models pitch, energy, and duration contours across languages." },
-      { label: "Training", note: "Trained for 12,000 steps on Svarah (English) and Telugu datasets." },
-      { label: "Synthesis", note: "Generates mel-spectrograms and intelligible speech waveforms in both languages." },
-    ],
-  },
-  {
-    title: "ER Crowd Forecasting & CCTV Monitoring",
-    tag: "YOLOV8 / OPENCV / GRU-LSTM / STREAMLIT",
-    category: "Speech & CV",
-    summary: "Real-time emergency room occupancy detection and short-horizon crowd forecasting dashboard.",
-    outcome: "Automated CCTV headcount tracking paired with GRU/LSTM surge forecasting.",
-    repo: "er-crowd-forecasting",
-    metrics: ["Real-Time CV", "GRU / LSTM"],
-    stack: ["Python", "YOLOv8", "OpenCV", "PyTorch", "Streamlit"],
-    stages: [
-      { label: "CCTV Feed", note: "OpenCV ingests video streams and extracts frames for occupancy analysis." },
-      { label: "YOLOv8", note: "Detects and counts waiting-area crowd density in real time." },
-      { label: "GRU / LSTM", note: "Sequence models forecast upcoming emergency room congestion trends." },
-      { label: "Dashboard", note: "Streamlit interface surfaces live occupancy counts and surge alerts." },
+      {
+        label: "Text & Alignment",
+        note: "MMS_FA forced alignment (EN) and custom proportional U+0C00–U+0C7F character alignment (TE).",
+      },
+      {
+        label: "Normalizer",
+        note: "Expands Telugu numbers, ordinals, and time expressions into spoken words with device-independent STFT.",
+      },
+      {
+        label: "Variance Adaptor",
+        note: "Models and plots duration, pitch, and energy contours across 12,000 training steps.",
+      },
+      {
+        label: "HiFi-GAN",
+        note: "Universal neural vocoder synthesizes speech waveforms across both languages.",
+      },
     ],
   },
   {
@@ -89,7 +132,7 @@ export const projects: Project[] = [
     outcome: "HITL approval before refund actions.",
     repo: "rag-billing-assistant-hitl",
     metrics: ["Local LLM: phi3:mini", "HITL Gated"],
-    stack: ["LangGraph", "Ollama", "ChromaDB", "Python"],
+    stack: ["LangGraph", "LangChain", "Ollama", "ChromaDB", "Python"],
     stages: [
       { label: "Docs", note: "Enterprise billing documentation is the grounded source." },
       { label: "ChromaDB", note: "Relevant documentation chunks are retrieved from the vector store." },
@@ -137,7 +180,7 @@ export const projects: Project[] = [
     outcome: "Specialty and availability search included.",
     repo: "fastapi-medical-appointment-system",
     metrics: ["FastAPI + Pydantic", "CRUD + Search"],
-    stack: ["Python", "FastAPI"],
+    stack: ["Python", "FastAPI", "Pydantic"],
     stages: [
       { label: "Request", note: "Validated API requests enter the booking workflow." },
       { label: "Availability", note: "Doctor schedules are managed and filtered by availability." },
@@ -182,7 +225,8 @@ export const projects: Project[] = [
 export const blogs: BlogPost[] = [
   {
     title: "Building AI Apps Isn't About Accuracy — It's About Vibes: What I Learned as a Student Developer",
-    subtitle: "Why latency, predictable failure modes, and UX trust matter more than raw benchmark scores when shipping real AI tools.",
+    subtitle:
+      "Why latency, predictable failure modes, and UX trust matter more than raw benchmark scores when shipping real AI tools.",
     category: "AI & Agents",
     date: "Nov 2026",
     readTime: "5 min read",
@@ -191,7 +235,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "Stop Negotiating with LLMs: 4 Mindset Shifts from Building My First AI Projects",
-    subtitle: "Moving away from fragile prompt-tweaking toward deterministic routing, structured outputs, and system guardrails.",
+    subtitle:
+      "Moving away from fragile prompt-tweaking toward deterministic routing, structured outputs, and system guardrails.",
     category: "AI & Agents",
     date: "2026",
     readTime: "5 min read",
@@ -200,7 +245,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "AI Shouldn't Have the Last Word — What Building a RAG + HITL System Taught Me",
-    subtitle: "Designing deterministic LangGraph checkpoints and human approval gates for high-stakes SaaS billing workflows.",
+    subtitle:
+      "Designing deterministic LangGraph checkpoints and human approval gates for high-stakes SaaS billing workflows.",
     category: "AI & Agents",
     date: "Apr 2026",
     readTime: "6 min read",
@@ -209,7 +255,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "Building a Medical Appointment Management System with FastAPI: From CRUD to Real-World Backend",
-    subtitle: "Architecting doctor availability state tracking, Pydantic validation, and dynamic consultation pricing in FastAPI.",
+    subtitle:
+      "Architecting doctor availability state tracking, Pydantic validation, and dynamic consultation pricing in FastAPI.",
     category: "Backend & Systems",
     date: "Aug 2026",
     readTime: "6 min read",
@@ -218,7 +265,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "I Thought Backend Engineering Was About Writing APIs — I Was Wrong",
-    subtitle: "Lessons on state transitions, edge-case validation, data integrity, and designing APIs that hold up under real usage.",
+    subtitle:
+      "Lessons on state transitions, edge-case validation, data integrity, and designing APIs that hold up under real usage.",
     category: "Backend & Systems",
     date: "Aug 2026",
     readTime: "5 min read",
@@ -227,7 +275,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "Shifting Gears: My Thoughts While Building PlayNest",
-    subtitle: "Product and engineering reflections from building and deploying a kids' play-zone booking platform for Tier-2/3 cities.",
+    subtitle:
+      "Product and engineering reflections from building and deploying a kids' play-zone booking platform for Tier-2/3 cities.",
     category: "Backend & Systems",
     date: "May 2026",
     readTime: "5 min read",
@@ -236,7 +285,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "Good Software Starts with Bad Data: Building a Decision Support System for India Post",
-    subtitle: "Handling noisy demographic and environmental datasets to build explainable rural outreach planning tools.",
+    subtitle:
+      "Handling noisy demographic and environmental datasets to build explainable rural outreach planning tools.",
     category: "Backend & Systems",
     date: "May 2026",
     readTime: "6 min read",
@@ -245,7 +295,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "LangChain: From AI Buzzword to My Favorite Development Framework",
-    subtitle: "How composable chains, LCEL, and structured orchestration simplify building modular LLM pipelines.",
+    subtitle:
+      "How composable chains, LCEL, and structured orchestration simplify building modular LLM pipelines.",
     category: "AI & Agents",
     date: "Apr 2026",
     readTime: "5 min read",
@@ -254,7 +305,8 @@ export const blogs: BlogPost[] = [
   },
   {
     title: "How Does AI Know 'Apple' Is a Company and Not a Fruit?",
-    subtitle: "Fine-tuning transformers for token classification—breaking down POS tagging, NER, and contextual embeddings.",
+    subtitle:
+      "Fine-tuning transformers for token classification—breaking down POS tagging, NER, and contextual embeddings.",
     category: "NLP & Python",
     date: "Apr 2026",
     readTime: "5 min read",
@@ -282,16 +334,50 @@ export const blogs: BlogPost[] = [
 ];
 
 export const experience = [
-  ["Vice President", "Street Cause, MCET", "Aug 2025 – May 2026", "Led a team of 10+ volunteers to organize campus social-impact initiatives and community outreach programs."],
-  ["Machine Learning Intern", "Internship.com", "Apr 2025 – Jun 2025", "Developed regression and classification models using Scikit-Learn and Pandas, improving prediction accuracy by 12% through feature engineering and preprocessing."],
-  ["AI-ML Virtual Intern", "Google (EduSkills | AICTE)", "Jan 2025 – Mar 2025", "Practiced supervised learning, data handling, and model evaluation workflows using TensorFlow, Google Colab, and Jupyter Notebooks."],
-  ["Python Full Stack Virtual Intern", "EduSkills (AICTE)", "Oct 2024 – Dec 2024", "Developed Python-based web applications implementing CRUD workflows and REST APIs."],
+  [
+    "Vice President",
+    "Street Cause, MCET",
+    "Aug 2025 – May 2026",
+    "Led a team of 10+ volunteers to organize campus social-impact initiatives and community outreach programs.",
+  ],
+  [
+    "Machine Learning Intern",
+    "Internship.com",
+    "Apr 2025 – Jun 2025",
+    "Developed regression and classification models using Scikit-Learn and Pandas, improving prediction accuracy by 12% through feature engineering and preprocessing.",
+  ],
+  [
+    "AI-ML Virtual Intern",
+    "Google (EduSkills | AICTE)",
+    "Jan 2025 – Mar 2025",
+    "Practiced supervised learning, data handling, and model evaluation workflows using TensorFlow, Google Colab, and Jupyter Notebooks.",
+  ],
+  [
+    "Python Full Stack Virtual Intern",
+    "EduSkills (AICTE)",
+    "Oct 2024 – Dec 2024",
+    "Developed Python-based web applications implementing CRUD workflows and REST APIs.",
+  ],
 ];
 
 export const skills = {
   Programming: ["Python", "Java", "C", "SQL", "TypeScript"],
-  "AI & Machine Learning": ["Machine Learning", "NLP", "RAG", "LangGraph", "FAISS", "Sentence Transformers", "PyTorch", "YOLOv8", "Ollama", "ChromaDB", "Scikit-Learn", "TensorFlow"],
-  "Backend & Data": ["FastAPI", "REST APIs", "CRUD Architecture", "React", "Supabase", "Pandas", "NumPy", "Plotly"],
+  "AI & Machine Learning": [
+    "Machine Learning",
+    "NLP",
+    "RAG",
+    "LangGraph",
+    "LangChain",
+    "FAISS",
+    "Sentence Transformers",
+    "PyTorch",
+    "TensorFlow/Keras",
+    "YOLOv8",
+    "Ollama",
+    "ChromaDB",
+    "Scikit-Learn",
+  ],
+  "Backend & Data": ["FastAPI", "Flask", "REST APIs", "Pydantic", "React", "Supabase", "Pandas", "NumPy", "Plotly"],
   Tools: ["Git", "GitHub", "Docker", "Streamlit", "OpenCV", "Jupyter"],
 };
 
