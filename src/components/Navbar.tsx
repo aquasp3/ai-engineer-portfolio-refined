@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Menu, Moon, Search, Sun, X } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { contact } from "@/data/portfolio";
 import MagneticIcon from "./MagneticIcon";
 
 const links = [
@@ -16,16 +15,23 @@ const links = [
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [isDark, setIsDark] = useState(true);
+
   useEffect(() => {
     const dark = (localStorage.getItem("theme") ?? "dark") === "dark";
     document.documentElement.classList.toggle("dark", dark);
     setIsDark(dark);
   }, []);
+
   const toggleTheme = () => {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("theme", next ? "dark" : "light");
     setIsDark(next);
+  };
+
+  const openResume = () => {
+    setOpen(false);
+    window.dispatchEvent(new Event("open-resume-modal"));
   };
 
   return (
@@ -69,6 +75,7 @@ const Navbar = () => {
 
             <div className="flex items-center gap-2.5 border-l border-[#3A3936] pl-5">
               <button
+                type="button"
                 onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
                 className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 border border-[#F4F2EC]/80 bg-[#222222] px-2.5 font-mono text-[11px] text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:text-[#E12D26] hover:shadow-[3px_3px_0px_#E12D26] active:translate-x-0 active:translate-y-0 active:shadow-none"
                 aria-label="Open quick jump"
@@ -77,15 +84,16 @@ const Navbar = () => {
                 <span>⌘K</span>
               </button>
 
-              <a
-                href={contact.resume}
-                download="Sathvik-Konduri-Resume.pdf"
-                className="inline-flex h-[38px] items-center border-2 border-[#F4F2EC] bg-[#181818] px-3.5 text-xs font-bold uppercase tracking-wider text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:bg-[#E12D26] hover:text-[#181818] hover:shadow-[3px_3px_0px_#F4F2EC] active:translate-x-0 active:translate-y-0 active:shadow-none"
+              <button
+                type="button"
+                onClick={openResume}
+                className="inline-flex h-[38px] cursor-pointer items-center border-2 border-[#F4F2EC] bg-[#181818] px-3.5 text-xs font-bold uppercase tracking-wider text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:bg-[#E12D26] hover:text-[#181818] hover:shadow-[3px_3px_0px_#F4F2EC] active:translate-x-0 active:translate-y-0 active:shadow-none"
               >
                 Resume
-              </a>
+              </button>
 
               <button
+                type="button"
                 onClick={toggleTheme}
                 className="inline-flex h-[38px] w-[38px] cursor-pointer items-center justify-center border border-[#F4F2EC]/80 bg-[#222222] text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:text-[#E12D26] hover:shadow-[3px_3px_0px_#E12D26] active:translate-x-0 active:translate-y-0 active:shadow-none"
                 aria-label="Toggle colour theme"
@@ -97,6 +105,7 @@ const Navbar = () => {
 
           <div className="flex items-center gap-2 md:hidden">
             <button
+              type="button"
               onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
               className="inline-flex h-[40px] w-[40px] items-center justify-center border border-[#F4F2EC]/70 bg-[#222222] text-[#F4F2EC] active:border-[#E12D26] active:text-[#E12D26]"
               aria-label="Open quick jump"
@@ -104,6 +113,7 @@ const Navbar = () => {
               <Search size={16} />
             </button>
             <button
+              type="button"
               onClick={toggleTheme}
               className="inline-flex h-[40px] w-[40px] items-center justify-center border border-[#F4F2EC]/70 bg-[#222222] text-[#F4F2EC] active:border-[#E12D26] active:text-[#E12D26]"
               aria-label="Toggle colour theme"
@@ -111,6 +121,7 @@ const Navbar = () => {
               <MagneticIcon>{isDark ? <Sun size={16} /> : <Moon size={16} />}</MagneticIcon>
             </button>
             <button
+              type="button"
               onClick={() => setOpen(!open)}
               className="inline-flex h-[40px] w-[40px] items-center justify-center border-2 border-[#F4F2EC] bg-[#181818] text-[#F4F2EC] active:border-[#E12D26] active:text-[#E12D26]"
               aria-label={open ? "Close menu" : "Open menu"}
@@ -142,6 +153,7 @@ const Navbar = () => {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
+              type="button"
               onClick={() => {
                 setOpen(false);
                 window.dispatchEvent(new Event("open-command-palette"));
@@ -150,13 +162,13 @@ const Navbar = () => {
             >
               <Search size={13} /> ⌘K Quick jump
             </button>
-            <a
-              href={contact.resume}
-              download="Sathvik-Konduri-Resume.pdf"
-              className="inline-flex min-h-[42px] items-center border-2 border-[var(--ink)] bg-[#E12D26] px-3.5 text-xs font-bold uppercase tracking-wide text-[#F4F2EC]"
+            <button
+              type="button"
+              onClick={openResume}
+              className="inline-flex min-h-[42px] cursor-pointer items-center border-2 border-[var(--ink)] bg-[#E12D26] px-3.5 text-xs font-bold uppercase tracking-wide text-[#F4F2EC]"
             >
-              Resume ↗
-            </a>
+              Resume
+            </button>
           </div>
         </div>
       )}
