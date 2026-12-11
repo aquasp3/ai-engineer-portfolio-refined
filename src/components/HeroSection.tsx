@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Github, Linkedin, Mail } from "lucide-react";
+import { Download, ExternalLink, FileText, Github, Linkedin, Mail, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { contact } from "@/data/portfolio";
 import { parseCommand } from "@/lib/cliCommands";
@@ -7,6 +7,8 @@ import { intentTargetPath, matchIntent } from "@/lib/intents";
 
 type CharacterState = "idle" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
 type TerminalLine = { id: number; content: string | ReactNode; tone?: "normal" | "error" | "accent" };
+
+const RESUME_PDF_PATH = "/Sathvik-Konduri-Resume.pdf";
 
 const commands = [
   "help",
@@ -34,6 +36,90 @@ const pagePaths = {
   skills: "/skills",
   blogs: "/blogs",
   contact: "/contact",
+};
+
+const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Resume Preview"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="ink-box flex h-[88svh] w-full max-w-4xl flex-col bg-[#181818] text-[#F4F2EC] shadow-[6px_6px_0px_#E12D26]"
+      >
+        {/* Terminal-style Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#5C5B57] px-4 py-2.5">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="inline-block h-2.5 w-2.5 bg-[#E12D26]" />
+            <span className="text-[#E12D26]">sathvik@portfolio:~/resume.pdf</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={RESUME_PDF_PATH}
+              download="Sathvik-Konduri-Resume.pdf"
+              className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#E12D26] bg-[#E12D26] px-3 font-mono text-xs font-bold text-[#181818] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#F4F2EC]"
+            >
+              <Download size={13} /> Download
+            </a>
+            <a
+              href={RESUME_PDF_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#F4F2EC] px-3 font-mono text-xs text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:text-[#E12D26]"
+            >
+              <ExternalLink size={13} /> New Tab
+            </a>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close resume modal"
+              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 border border-[#5C5B57] px-2.5 font-mono text-xs text-[#F4F2EC] transition-colors hover:border-[#E12D26] hover:text-[#E12D26]"
+            >
+              <X size={14} /> ESC
+            </button>
+          </div>
+        </div>
+
+        {/* Inline PDF Canvas */}
+        <div className="relative flex-1 bg-[#222220]">
+          <object
+            data={`${RESUME_PDF_PATH}#view=FitH&toolbar=0`}
+            type="application/pdf"
+            className="h-full w-full"
+          >
+            {/* Mobile / Safari Fallback */}
+            <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center font-mono text-xs text-[#F4F2EC]">
+              <p>Inline PDF rendering is restricted on this mobile browser.</p>
+              <a
+                href={RESUME_PDF_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 border border-[#E12D26] bg-[#E12D26] px-4 py-2.5 font-bold text-[#181818]"
+              >
+                <ExternalLink size={14} /> Open Resume PDF
+              </a>
+            </div>
+          </object>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
@@ -320,7 +406,7 @@ const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
   );
 };
 
-const TerminalBot = () => {
+const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const outputRef = useRef<HTMLDivElement>(null);
@@ -469,7 +555,7 @@ const TerminalBot = () => {
           <div>
             03.{" "}
             <Link
-              to="/projects?repo=er-crowd-forecasting"
+              to="/projects?repo=er-cctv-queue-monitor"
               className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
             >
               Hospital Crowd Monitor
@@ -510,12 +596,16 @@ const TerminalBot = () => {
       route(pagePaths[name as keyof typeof pagePaths]);
       return;
     }
-    if (name === "resume") {
-      window.open(contact.resume, "_blank", "noopener,noreferrer");
+    if (name === "resume" || (name === "open" && argument === "resume")) {
+      onOpenResume();
       append(
-        <a href={contact.resume} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">
-          open resume.pdf ↗
-        </a>,
+        <button
+          type="button"
+          onClick={onOpenResume}
+          className="cursor-pointer text-[var(--accent)] underline hover:opacity-80"
+        >
+          previewing resume.pdf inline ↗
+        </button>,
         "accent"
       );
       finish("happy");
@@ -534,15 +624,13 @@ const TerminalBot = () => {
       running.current = false;
       return;
     }
-    if (name === "open" && ["resume", "github", "linkedin", "medium"].includes(argument)) {
+    if (name === "open" && ["github", "linkedin", "medium"].includes(argument)) {
       const target =
-        argument === "resume"
-          ? contact.resume
-          : argument === "github"
-            ? contact.github
-            : argument === "linkedin"
-              ? contact.linkedin
-              : contact.medium;
+        argument === "github"
+          ? contact.github
+          : argument === "linkedin"
+            ? contact.linkedin
+            : contact.medium;
       window.open(target, "_blank", "noopener,noreferrer");
       append(
         <a href={target} target="_blank" rel="noopener noreferrer" className="text-[var(--accent)] underline">
@@ -689,52 +777,67 @@ const TerminalBot = () => {
   );
 };
 
-const HeroSection = () => (
-  <section className="layout-shell grid min-h-[calc(100svh-76px)] items-center gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[clamp(24px,4vw,64px)] lg:py-8">
-    <div>
-      <p className="inline-block font-mono text-xs uppercase tracking-widest text-[var(--accent)] transition-transform duration-200 hover:translate-x-1">
-        01 // HYDERABAD, IN
-      </p>
-      <h1 className="font-display group mt-5 select-none text-[clamp(2.5rem,12vw,4rem)] leading-[0.95] lg:text-[clamp(4rem,7vw,6.5rem)]">
-        <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">Sathvik</span>
-        <br />
-        <span className="inline-block text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-2">
-          Konduri.
-        </span>
-      </h1>
-      <p className="mt-6 max-w-[60ch] text-lg leading-8 text-[var(--muted-ink)]">
-        Based in Hyderabad. Turning rough ideas into things that work.
-      </p>
-      <div className="mt-6 flex flex-wrap gap-4">
-        <a
-          href={contact.github}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-        >
-          <Github size={16} /> GitHub
-        </a>
-        <a
-          href={contact.linkedin}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-        >
-          <Linkedin size={16} /> LinkedIn
-        </a>
-        <a
-          href={contact.mailto}
-          className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
-        >
-          <Mail size={16} /> Email
-        </a>
-      </div>
-    </div>
-    <div className="min-w-0">
-      <TerminalBot />
-    </div>
-  </section>
-);
+const HeroSection = () => {
+  const [resumeOpen, setResumeOpen] = useState(false);
 
-export { DeveloperCharacter, TerminalBot };
+  return (
+    <>
+      <section className="layout-shell grid min-h-[calc(100svh-76px)] items-center gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[clamp(24px,4vw,64px)] lg:py-8">
+        <div>
+          <p className="inline-block font-mono text-xs uppercase tracking-widest text-[var(--accent)] transition-transform duration-200 hover:translate-x-1">
+            01 // HYDERABAD, IN
+          </p>
+          <h1 className="font-display group mt-5 select-none text-[clamp(2.5rem,12vw,4rem)] leading-[0.95] lg:text-[clamp(4rem,7vw,6.5rem)]">
+            <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">Sathvik</span>
+            <br />
+            <span className="inline-block text-[var(--accent)] transition-transform duration-200 group-hover:translate-x-2">
+              Konduri.
+            </span>
+          </h1>
+          <p className="mt-6 max-w-[60ch] text-lg leading-8 text-[var(--muted-ink)]">
+            Based in Hyderabad. Turning rough ideas into things that work.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-4">
+            <button
+              type="button"
+              onClick={() => setResumeOpen(true)}
+              className="ink-btn-secondary cursor-pointer px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
+            >
+              <FileText size={16} /> Resume
+            </button>
+            <a
+              href={contact.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
+            >
+              <Github size={16} /> GitHub
+            </a>
+            <a
+              href={contact.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
+            >
+              <Linkedin size={16} /> LinkedIn
+            </a>
+            <a
+              href={contact.mailto}
+              className="ink-btn-secondary px-4 transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_var(--accent)] active:translate-x-0 active:translate-y-0 active:shadow-none"
+            >
+              <Mail size={16} /> Email
+            </a>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <TerminalBot onOpenResume={() => setResumeOpen(true)} />
+        </div>
+      </section>
+
+      <ResumeModal isOpen={resumeOpen} onClose={() => setResumeOpen(false)} />
+    </>
+  );
+};
+
+export { DeveloperCharacter, ResumeModal, TerminalBot };
 export default HeroSection;
