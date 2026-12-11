@@ -3,6 +3,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@import "./styles/terminal.css";
 
 @layer base {
   :root {
