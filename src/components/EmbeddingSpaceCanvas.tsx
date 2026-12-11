@@ -19,9 +19,16 @@ type Packet = {
   color: string;
 };
 
+type Shockwave = {
+  x: number;
+  y: number;
+  radius: number;
+  alpha: number;
+};
+
 type BotState = "idle" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
 
-const tags = ["RAG", "NLP", "LangGraph", "FastAPI", "Embeddings", "PyTorch", "Ollama"];
+const tags = ["RAG", "NLP", "LangGraph", "FastAPI", "FAISS", "PyTorch", "YOLOv8"];
 
 const color = (name: string, fallback: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
@@ -53,12 +60,13 @@ const EmbeddingSpaceCanvas = () => {
     let mounted = true;
 
     const count = Math.max(
-      18,
-      Math.round((window.innerWidth < 640 ? 28 : 56) * (routeHome ? 1 : 0.65) * (lowEnd ? 0.6 : 1))
+      16,
+      Math.round((window.innerWidth < 640 ? 24 : 54) * (routeHome ? 1 : 0.65) * (lowEnd ? 0.6 : 1))
     );
 
     const nodes: NodePoint[] = [];
     const packets: Packet[] = [];
+    const waves: Shockwave[] = [];
 
     const syncThemeColors = () => {
       ink = color("--ink", "#181818");
@@ -73,8 +81,8 @@ const EmbeddingSpaceCanvas = () => {
         nodes.push({
           x: Math.random() * viewport.width,
           y: Math.random() * viewport.height,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
+          vx: (Math.random() - 0.5) * 0.34,
+          vy: (Math.random() - 0.5) * 0.34,
           radius: isTagged ? 3.5 : 1.8 + Math.random() * 1.4,
           accent: isTagged || Math.random() < 0.22,
           label: isTagged ? tags[i] : undefined,
@@ -102,14 +110,24 @@ const EmbeddingSpaceCanvas = () => {
       const isListeningOrHappy = botState === "listening" || botState === "happy";
       const isSleepy = botState === "sleepy";
 
-      const speedMult = reduced ? 0 : isBusy ? 3.2 : isListeningOrHappy ? 1.8 : isSleepy ? 0.3 : 1;
+      const speedMult = reduced ? 0 : isBusy ? 3.0 : isListeningOrHappy ? 1.7 : isSleepy ? 0.3 : 1;
       const activeAccent = isListeningOrHappy ? "#22C55E" : accent;
-      const linkDist = viewport.width < 640 ? 115 : isBusy ? 185 : 150;
+      const linkDist = viewport.width < 640 ? 115 : isBusy ? 185 : 155;
 
-      // Update node positions
       for (const node of nodes) {
         node.x += node.vx * (delta / 16) * speedMult;
         node.y += node.vy * (delta / 16) * speedMult;
+
+        if (pointer.active && !reduced) {
+          const dx = node.x - pointer.x;
+          const dy = node.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 1 && dist < 140) {
+            const push = ((140 - dist) / 140) * 0.65;
+            node.x += (dx / dist) * push;
+            node.y += (dy / dist) * push;
+          }
+        }
 
         if (node.x < 0) { node.x = 0; node.vx *= -1; }
         if (node.x > viewport.width) { node.x = viewport.width; node.vx *= -1; }
@@ -117,7 +135,6 @@ const EmbeddingSpaceCanvas = () => {
         if (node.y > viewport.height) { node.y = viewport.height; node.vy *= -1; }
       }
 
-      // Draw neural connections between nearby nodes
       for (let i = 0; i < nodes.length; i += 1) {
         const a = nodes[i];
         for (let j = i + 1; j < nodes.length; j += 1) {
@@ -129,7 +146,7 @@ const EmbeddingSpaceCanvas = () => {
           if (dist < linkDist) {
             const strength = 1 - dist / linkDist;
             const isHighlighted = a.accent || b.accent;
-            ctx.globalAlpha = strength * (isSleepy ? 0.14 : isBusy ? 0.55 : 0.32);
+            ctx.globalAlpha = strength * (isSleepy ? 0.14 : isBusy ? 0.55 : 0.34);
             ctx.strokeStyle = isHighlighted ? activeAccent : ink;
             ctx.lineWidth = isHighlighted ? 1.35 : 0.9;
             ctx.beginPath();
@@ -137,12 +154,11 @@ const EmbeddingSpaceCanvas = () => {
             ctx.lineTo(b.x, b.y);
             ctx.stroke();
 
-            // Spawn neural signal pulse packets along active links
             if (
               !reduced &&
               !isSleepy &&
               isHighlighted &&
-              packets.length < (isBusy ? 24 : 10) &&
+              packets.length < (isBusy ? 22 : 10) &&
               Math.random() < (isBusy ? 0.018 : 0.004)
             ) {
               packets.push({
@@ -156,13 +172,12 @@ const EmbeddingSpaceCanvas = () => {
           }
         }
 
-        // Connect nodes to user cursor
         if (pointer.active) {
           const pdx = a.x - pointer.x;
           const pdy = a.y - pointer.y;
           const pdist = Math.hypot(pdx, pdy);
-          if (pdist < 170) {
-            ctx.globalAlpha = (1 - pdist / 170) * 0.55;
+          if (pdist < 185) {
+            ctx.globalAlpha = (1 - pdist / 185) * 0.6;
             ctx.strokeStyle = activeAccent;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -173,7 +188,6 @@ const EmbeddingSpaceCanvas = () => {
         }
       }
 
-      // Update & draw traveling neural signal packets
       for (let i = packets.length - 1; i >= 0; i -= 1) {
         const pkt = packets[i];
         pkt.progress += pkt.speed * (delta / 16);
@@ -194,7 +208,22 @@ const EmbeddingSpaceCanvas = () => {
         ctx.fill();
       }
 
-      // Draw nodes & subtle AI embedding labels
+      for (let i = waves.length - 1; i >= 0; i -= 1) {
+        const wave = waves[i];
+        wave.radius += 4.5 * (delta / 16);
+        wave.alpha -= 0.018 * (delta / 16);
+        if (wave.alpha <= 0) {
+          waves.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, wave.alpha);
+        ctx.strokeStyle = activeAccent;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.font = "500 10px 'DM Mono', monospace";
       for (const node of nodes) {
         ctx.globalAlpha = isSleepy ? 0.35 : node.accent ? 0.85 : 0.55;
@@ -204,7 +233,7 @@ const EmbeddingSpaceCanvas = () => {
         ctx.fill();
 
         if (node.label) {
-          ctx.globalAlpha = isSleepy ? 0.25 : isBusy ? 0.75 : 0.45;
+          ctx.globalAlpha = isSleepy ? 0.25 : isBusy ? 0.75 : 0.48;
           ctx.fillStyle = ink;
           ctx.fillText(node.label, node.x + 7, node.y + 3);
         }
@@ -229,6 +258,11 @@ const EmbeddingSpaceCanvas = () => {
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.active = true;
+    };
+
+    const pointerDown = (event: PointerEvent) => {
+      if (reduced || waves.length > 4) return;
+      waves.push({ x: event.clientX, y: event.clientY, radius: 8, alpha: 0.45 });
     };
 
     const pointerLeave = () => {
@@ -260,6 +294,7 @@ const EmbeddingSpaceCanvas = () => {
     document.addEventListener("visibilitychange", resume);
     if (!reduced) {
       window.addEventListener("pointermove", pointerMove, { passive: true });
+      window.addEventListener("pointerdown", pointerDown, { passive: true });
       window.addEventListener("pointerleave", pointerLeave, { passive: true });
     }
 
@@ -276,13 +311,14 @@ const EmbeddingSpaceCanvas = () => {
       window.removeEventListener("ai-bot-state", onBotState);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pointermove", pointerMove);
+      window.removeEventListener("pointerdown", pointerDown);
       window.removeEventListener("pointerleave", pointerLeave);
     };
   }, [lowEnd, pathname, reduced, routeHome]);
 
   return (
     <div ref={wrapperRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
-      <canvas ref={canvasRef} className="absolute inset-0 opacity-75 dark:opacity-65" />
+      <canvas ref={canvasRef} className="absolute inset-0 opacity-80 dark:opacity-70" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,transparent_55%,var(--page-bg)_92%)] opacity-55" />
     </div>
   );
