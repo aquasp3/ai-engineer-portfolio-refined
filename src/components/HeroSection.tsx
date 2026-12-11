@@ -8,8 +8,6 @@ import { intentTargetPath, matchIntent } from "@/lib/intents";
 type CharacterState = "idle" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
 type TerminalLine = { id: number; content: string | ReactNode; tone?: "normal" | "error" | "accent" };
 
-const RESUME_PDF_PATH = "/Sathvik-Konduri-Resume.pdf";
-
 const commands = [
   "help",
   "ls",
@@ -41,11 +39,16 @@ const pagePaths = {
 const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -62,7 +65,6 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
         onClick={(e) => e.stopPropagation()}
         className="ink-box flex h-[88svh] w-full max-w-4xl flex-col bg-[#181818] text-[#F4F2EC] shadow-[6px_6px_0px_#E12D26]"
       >
-        {/* Terminal-style Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#5C5B57] px-4 py-2.5">
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="inline-block h-2.5 w-2.5 bg-[#E12D26]" />
@@ -71,14 +73,14 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
 
           <div className="flex items-center gap-2">
             <a
-              href={RESUME_PDF_PATH}
+              href={contact.resume}
               download="Sathvik-Konduri-Resume.pdf"
               className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#E12D26] bg-[#E12D26] px-3 font-mono text-xs font-bold text-[#181818] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#F4F2EC]"
             >
               <Download size={13} /> Download
             </a>
             <a
-              href={RESUME_PDF_PATH}
+              href={contact.resume}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[34px] items-center gap-1.5 border border-[#F4F2EC] px-3 font-mono text-xs text-[#F4F2EC] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#E12D26] hover:text-[#E12D26]"
@@ -96,18 +98,16 @@ const ResumeModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
           </div>
         </div>
 
-        {/* Inline PDF Canvas */}
         <div className="relative flex-1 bg-[#222220]">
           <object
-            data={`${RESUME_PDF_PATH}#view=FitH&toolbar=0`}
+            data={`${contact.resume}#view=FitH&toolbar=0`}
             type="application/pdf"
             className="h-full w-full"
           >
-            {/* Mobile / Safari Fallback */}
             <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center font-mono text-xs text-[#F4F2EC]">
               <p>Inline PDF rendering is restricted on this mobile browser.</p>
               <a
-                href={RESUME_PDF_PATH}
+                href={contact.resume}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 border border-[#E12D26] bg-[#E12D26] px-4 py-2.5 font-bold text-[#181818]"
@@ -136,8 +136,8 @@ const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
     const root = rootRef.current;
     if (!root || reduced) return;
     const move = (event: MouseEvent) => {
-      target.current.x = Math.max(-14, Math.min(14, ((event.clientX / window.innerWidth) - 0.5) * 28));
-      target.current.y = Math.max(-10, Math.min(10, ((event.clientY / window.innerHeight) - 0.5) * -20));
+      target.current.x = Math.max(-14, Math.min(14, (event.clientX / window.innerWidth - 0.5) * 28));
+      target.current.y = Math.max(-10, Math.min(10, (event.clientY / window.innerHeight - 0.5) * -20));
     };
     const recenter = () => {
       target.current = { x: 0, y: 0 };
@@ -187,11 +187,7 @@ const DeveloperCharacter = ({ state }: { state: CharacterState }) => {
   const isBusy = state === "thinking" || state === "routing";
   const isSleepy = state === "sleepy";
   const coreColor =
-    state === "happy" || state === "listening"
-      ? "#22C55E"
-      : isSleepy
-        ? "#6B6A65"
-        : "#E12D26";
+    state === "happy" || state === "listening" ? "#22C55E" : isSleepy ? "#6B6A65" : "#E12D26";
 
   const triggerScan = () => {
     if (!reduced) setPulseKey((k) => k + 1);
@@ -417,7 +413,9 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
-  const [lines, setLines] = useState<TerminalLine[]>([{ id: 0, content: 'type "help" or tap a button below', tone: "accent" }]);
+  const [lines, setLines] = useState<TerminalLine[]>([
+    { id: 0, content: 'type "help" or tap a button below', tone: "accent" },
+  ]);
   const [typing, setTyping] = useState<{ id: number; full: string; visible: string } | null>(
     reduced ? null : { id: 0, full: 'type "help" or tap a button below', visible: "" }
   );
@@ -507,9 +505,7 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
       return;
     }
     if (name === "help") {
-      append(
-        "try: about · work · results · copy · projects · skills · experience · blogs · resume · contact · clear"
-      );
+      append("try: about · work · results · copy · projects · skills · experience · blogs · resume · contact · clear");
       finish("happy");
       running.current = false;
       return;
@@ -545,22 +541,22 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
           <div>
             02.{" "}
             <Link
+              to="/projects?repo=er-cctv-queue-monitor"
+              className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
+            >
+              PULSE Hospital Crowd Monitor
+            </Link>{" "}
+            — forecasts ER surges 60 min ahead from CCTV
+          </div>
+          <div>
+            03.{" "}
+            <Link
               to="/projects?repo=fastspeech2-dual-tts-english-telugu"
               className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
             >
               English & Telugu Voice Generator
             </Link>{" "}
             — turns text into natural speech
-          </div>
-          <div>
-            03.{" "}
-            <Link
-              to="/projects?repo=er-cctv-queue-monitor"
-              className="underline decoration-[#E12D26] underline-offset-2 hover:text-[#E12D26]"
-            >
-              Hospital Crowd Monitor
-            </Link>{" "}
-            — counts waiting-room crowds from CCTV
           </div>
         </div>
       );
@@ -570,7 +566,7 @@ const TerminalBot = ({ onOpenResume }: { onOpenResume: () => void }) => {
     }
     if (name === "results") {
       append(
-        "Banking Helpdesk: 90.6% accuracy in <0.1s · Fake News Detector: 87% accuracy · 11 engineering articles published on Medium."
+        "Banking Helpdesk: 90.6% Top-3 accuracy in <0.1s · PULSE ER Monitor: 60-min surge forecasting · 11 engineering articles published on Medium."
       );
       finish("happy");
       running.current = false;
