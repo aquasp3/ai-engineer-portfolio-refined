@@ -26,13 +26,13 @@ const LoadingScreen = ({ onComplete }: LoadingScreenProps) => {
         className="text-center"
       >
         <div
-          className="w-12 h-12 border-2 rounded-full animate-spin mx-auto mb-4"
+          className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-2"
           style={{
-            borderColor: "var(--border-color)",
-            borderTopColor: "var(--accent-color)",
+            borderColor: "var(--border-subtle)",
+            borderTopColor: "var(--gold)",
           }}
         />
-        <p className="text-sm tracking-widest uppercase" style={{ color: "var(--secondary-color)" }}>
+        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--muted-ink)" }}>
           Loading
         </p>
       </motion.div>

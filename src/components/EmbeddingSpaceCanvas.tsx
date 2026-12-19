@@ -326,11 +326,21 @@ const EmbeddingSpaceCanvas = () => {
       ctx.font = "500 11px 'DM Mono', monospace";
       let hoveredLabelIdx = -1;
 
+      const cliRect = routeHome
+        ? document.querySelector(".cli-shell")?.getBoundingClientRect() ?? null
+        : null;
+
       for (let i = 0; i < activeCount; i += 1) {
         const x = posX[i];
         const y = posY[i];
         const inTextZone = routeHome && x < heroTextZoneX;
-        const labelled = routeHome && i < LABELS.length;
+        const inCliZone =
+          cliRect !== null &&
+          x >= cliRect.left - 18 &&
+          x <= cliRect.right + 18 &&
+          y >= cliRect.top - 18 &&
+          y <= cliRect.bottom + 18;
+        const labelled = routeHome && i < LABELS.length && !inCliZone;
         const cmdPulse = labelled && now < highlightUntil && highlightedLabels.has(LABELS[i].name);
 
         let hoverBoost = cmdPulse ? 0.9 : 0;

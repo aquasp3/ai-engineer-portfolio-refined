@@ -31,10 +31,10 @@ const Page = ({ children }: { children: ReactNode }) => (
   <motion.main
     id="main-content"
     tabIndex={-1}
-    initial={{ opacity: 0, x: 10 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -10 }}
-    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
   >
     {children}
   </motion.main>
@@ -56,7 +56,13 @@ const RoutedApp = () => {
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[var(--page-bg)] text-[var(--ink)]">
       <EmbeddingSpaceCanvas />
-      <div ref={spotlightRef} className="cursor-spotlight" data-active="false" aria-hidden="true" />
+      <div
+        ref={spotlightRef}
+        style={{ viewTransitionName: "cursor-spotlight" }}
+        className="cursor-spotlight"
+        data-active="false"
+        aria-hidden="true"
+      />
       <CursorReticle />
       <div className="relative z-10">
         <a href="#main-content" className="skip-link">
@@ -69,7 +75,7 @@ const RoutedApp = () => {
           <Suspense
             fallback={
               <div className="layout-shell flex min-h-[65svh] items-center justify-center">
-                <p className="font-mono text-xs text-[var(--accent)]">LOADING MODULE...</p>
+                <p className="font-mono text-xs text-[var(--accent-text)]">LOADING MODULE...</p>
               </div>
             }
           >

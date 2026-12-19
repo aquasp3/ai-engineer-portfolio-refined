@@ -95,6 +95,7 @@
     z-index: 60;
     pointer-events: none;
     opacity: 0.035;
+    view-transition-name: grain-overlay;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
   }
@@ -507,6 +508,19 @@
   box-shadow: 4px 4px 0 var(--border);
 }
 .skip-link:focus { transform: translateY(0); }
+
+/* View Transitions API crossfade at --d-page (excludes fixed chrome) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--d-page);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(site-navbar),
+::view-transition-group(mobile-dock),
+::view-transition-group(grain-overlay),
+::view-transition-group(cursor-spotlight) {
+  animation: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

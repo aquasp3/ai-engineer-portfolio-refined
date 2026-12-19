@@ -124,7 +124,7 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full pt-0 md:pt-3">
+      <header style={{ viewTransitionName: "site-navbar" }} className="sticky top-0 z-40 w-full pt-0 md:pt-3">
         <nav className="w-full border-b-2 border-[var(--border)] bg-[var(--term-bg)] text-[var(--term-ink)] shadow-[0_3px_0_var(--accent)] md:border-y-2 md:shadow-[0_4px_0_var(--accent)]">
           <div className="layout-shell flex items-center justify-between py-2.5 sm:py-3">
             <div className="flex items-center gap-3">
@@ -276,7 +276,7 @@ const Navbar = () => {
       <nav
         aria-label="Mobile app navigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[var(--border)] bg-[var(--term-bg)]/95 px-2 pt-1.5 text-[#FFF0DC] backdrop-blur-md md:hidden"
-        style={{ paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))" }}
+        style={{ viewTransitionName: "mobile-dock", paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))" }}
       >
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {mobileDockLinks.map(({ to, label, icon: Icon, end }) => (
