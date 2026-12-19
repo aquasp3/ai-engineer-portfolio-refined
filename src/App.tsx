@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +16,7 @@ import NotFound from "@/pages/NotFound";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteMeta from "@/components/RouteMeta";
 import ScrollManager from "@/components/ScrollManager";
+import { registerSpotlight } from "@/lib/motionEngine";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const ProjectsPage = lazy(() => import("@/pages/ProjectsPage"));
@@ -30,10 +31,10 @@ const Page = ({ children }: { children: ReactNode }) => (
   <motion.main
     id="main-content"
     tabIndex={-1}
-    initial={{ opacity: 0, x: 10 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -10 }}
-    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
   >
     {children}
   </motion.main>
@@ -42,6 +43,7 @@ const Page = ({ children }: { children: ReactNode }) => (
 const RoutedApp = () => {
   const location = useLocation();
   const [resumeOpen, setResumeOpen] = useState(false);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOpenResume = () => setResumeOpen(true);
@@ -49,9 +51,18 @@ const RoutedApp = () => {
     return () => window.removeEventListener("open-resume-modal", handleOpenResume);
   }, []);
 
+  useEffect(() => registerSpotlight(spotlightRef.current), []);
+
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[var(--page-bg)] text-[var(--ink)]">
       <EmbeddingSpaceCanvas />
+      <div
+        ref={spotlightRef}
+        style={{ viewTransitionName: "cursor-spotlight" }}
+        className="cursor-spotlight"
+        data-active="false"
+        aria-hidden="true"
+      />
       <CursorReticle />
       <div className="relative z-10">
         <a href="#main-content" className="skip-link">
@@ -64,7 +75,7 @@ const RoutedApp = () => {
           <Suspense
             fallback={
               <div className="layout-shell flex min-h-[65svh] items-center justify-center">
-                <p className="font-mono text-xs text-[var(--accent)]">LOADING MODULE...</p>
+                <p className="font-mono text-xs text-[var(--accent-text)]">LOADING MODULE...</p>
               </div>
             }
           >

@@ -46,15 +46,15 @@ const CursorReticle = () => {
       if (pointerState.mode === "text") {
         targetW = 3;
         targetH = 22;
-        borderColor = "#e32b2b";
+        borderColor = "var(--accent-text)";
       } else if (pointerState.pressed) {
         targetW = 20;
         targetH = 20;
-        borderColor = "#e32b2b";
+        borderColor = "var(--accent-text)";
       } else if (pointerState.mode === "interactive") {
         targetW = 46;
         targetH = 46;
-        borderColor = "#e32b2b";
+        borderColor = "var(--gold)";
       }
 
       ringX = expSmooth(ringX, pointerState.x, ENGINE_CONFIG.CURSOR_RING_STIFFNESS, dt);
@@ -84,7 +84,7 @@ const CursorReticle = () => {
       <div
         ref={dotRef}
         style={{ opacity: 0 }}
-        className="fixed left-0 top-0 h-1.5 w-1.5 bg-[#e32b2b] will-change-transform"
+        className="fixed left-0 top-0 h-1.5 w-1.5 bg-[var(--accent-text)] will-change-transform"
       />
     </div>
   );

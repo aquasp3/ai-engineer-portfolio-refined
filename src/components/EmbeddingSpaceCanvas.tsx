@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { ENGINE_CONFIG, pointerState, qualityScale, subscribeFrame } from "@/lib/motionEngine";
+import { ENGINE_CONFIG, pointerState, qualityScale, subscribeFrame, targetDpr } from "@/lib/motionEngine";
 
 type BotState = "idle" | "active" | "listening" | "thinking" | "routing" | "happy" | "confused" | "sleepy";
 
@@ -36,10 +36,10 @@ const EmbeddingSpaceCanvas = () => {
       canvas.getContext("2d");
     if (!ctx) return;
 
-    let bgHex = readCssVar("--page-bg", "#141413");
-    let inkHex = readCssVar("--ink", "#f4f2ec");
-    let surfaceHex = readCssVar("--surface", "#1c1c1a");
-    let accentHex = "#e32b2b";
+    let bgHex = readCssVar("--page-bg", "#110506");
+    let inkHex = readCssVar("--ink", "#FFF0DC");
+    let surfaceHex = readCssVar("--surface", "#1A080A");
+    let accentHex = readCssVar("--accent-text", "#E8545E");
     let botState: BotState = "sleepy";
     let highlightedLabels = new Set<string>();
     let highlightUntil = 0;
@@ -100,16 +100,16 @@ const EmbeddingSpaceCanvas = () => {
     };
 
     const syncColors = () => {
-      bgHex = readCssVar("--page-bg", "#141413");
-      inkHex = readCssVar("--ink", "#f4f2ec");
-      surfaceHex = readCssVar("--surface", "#1c1c1a");
-      accentHex = "#e32b2b";
+      bgHex = readCssVar("--page-bg", "#110506");
+      inkHex = readCssVar("--ink", "#FFF0DC");
+      surfaceHex = readCssVar("--surface", "#1A080A");
+      accentHex = readCssVar("--accent-text", "#E8545E");
     };
 
     const resizeCanvas = () => {
       const nextW = wrapper.clientWidth || window.innerWidth;
       const nextH = wrapper.clientHeight || window.innerHeight;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const nextDpr = Math.min(window.devicePixelRatio || 1, targetDpr);
 
       if (nextW > 0 && nextH > 0) {
         const scaleX = width > 0 ? nextW / width : 1;
@@ -131,6 +131,8 @@ const EmbeddingSpaceCanvas = () => {
     };
 
     const renderFrame = (dt: number) => {
+      const desiredDpr = Math.min(window.devicePixelRatio || 1, targetDpr);
+      if (Math.abs(desiredDpr - dpr) > 0.01) resizeCanvas();
       const activeCount = Math.max(14, Math.round(baseCount * qualityScale));
       const linkDist = ENGINE_CONFIG.LINK_DISTANCE * (width < 640 ? 0.78 : 0.85 + 0.15 * qualityScale);
       const linkDistSq = linkDist * linkDist;
@@ -324,11 +326,21 @@ const EmbeddingSpaceCanvas = () => {
       ctx.font = "500 11px 'DM Mono', monospace";
       let hoveredLabelIdx = -1;
 
+      const cliRect = routeHome
+        ? document.querySelector(".cli-shell")?.getBoundingClientRect() ?? null
+        : null;
+
       for (let i = 0; i < activeCount; i += 1) {
         const x = posX[i];
         const y = posY[i];
         const inTextZone = routeHome && x < heroTextZoneX;
-        const labelled = routeHome && i < LABELS.length;
+        const inCliZone =
+          cliRect !== null &&
+          x >= cliRect.left - 18 &&
+          x <= cliRect.right + 18 &&
+          y >= cliRect.top - 18 &&
+          y <= cliRect.bottom + 18;
+        const labelled = routeHome && i < LABELS.length && !inCliZone;
         const cmdPulse = labelled && now < highlightUntil && highlightedLabels.has(LABELS[i].name);
 
         let hoverBoost = cmdPulse ? 0.9 : 0;

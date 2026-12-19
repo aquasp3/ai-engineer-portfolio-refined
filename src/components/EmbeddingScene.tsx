@@ -53,7 +53,7 @@ const ScenePoints = ({ route, reducedMotion }: { route: string; reducedMotion: b
     points.current.instanceMatrix.needsUpdate = true;
   });
 
-  return <group ref={group} scale={0.9}><instancedMesh ref={points} args={[undefined, undefined, count]}><sphereGeometry args={[0.012, 5, 5]} /><meshBasicMaterial color="#181818" transparent opacity={0.42} /></instancedMesh><lineSegments><bufferGeometry><bufferAttribute ref={lines} attach="attributes-position" count={labels.length * 2} array={new Float32Array(labels.length * 6)} itemSize={3} /></bufferGeometry><lineBasicMaterial color="#E12D26" transparent opacity={0.18} /></lineSegments><mesh position={[(focus - 3) * 0.55, 0, 0]}><sphereGeometry args={[0.06, 8, 8]} /><meshBasicMaterial color="#E12D26" transparent opacity={0.45} /></mesh></group>;
+  return <group ref={group} scale={0.9}><instancedMesh ref={points} args={[undefined, undefined, count]}><sphereGeometry args={[0.012, 5, 5]} /><meshBasicMaterial color="#23090B" transparent opacity={0.42} /></instancedMesh><lineSegments><bufferGeometry><bufferAttribute ref={lines} attach="attributes-position" count={labels.length * 2} array={new Float32Array(labels.length * 6)} itemSize={3} /></bufferGeometry><lineBasicMaterial color="#790B13" transparent opacity={0.18} /></lineSegments><mesh position={[(focus - 3) * 0.55, 0, 0]}><sphereGeometry args={[0.06, 8, 8]} /><meshBasicMaterial color="#790B13" transparent opacity={0.45} /></mesh></group>;
 };
 
 const EmbeddingScene = ({ route, reducedMotion, onError }: Props) => {

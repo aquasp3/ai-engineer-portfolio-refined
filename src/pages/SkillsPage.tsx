@@ -63,7 +63,7 @@ const SkillsPage = () => {
 
   return (
     <section className="layout-shell py-12 sm:py-20">
-      <p className="font-mono text-xs text-[var(--accent)]">04 // SKILLS</p>
+      <p className="font-mono text-xs text-[var(--accent-text)]">04 // SKILLS</p>
       <h1 className="font-display mt-3 text-5xl sm:text-6xl">
         The working
         <br />
@@ -83,10 +83,10 @@ const SkillsPage = () => {
             role="tab"
             aria-selected={filter === item}
             onClick={() => setFilter(item)}
-            className={`min-h-[44px] border-2 px-4 font-mono text-xs shadow-[2px_2px_0px_var(--ink)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] cursor-pointer ${
+            className={`min-h-[44px] border-2 px-4 font-mono text-xs shadow-[2px_2px_0_var(--border)] transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[var(--gold)] cursor-pointer ${
               filter === item
-                ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                : "border-[var(--ink)] bg-[var(--surface)] hover:border-[var(--accent)]"
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[#FFF0DC]"
+                : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--gold)]"
             }`}
           >
             {item}
@@ -105,7 +105,7 @@ const SkillsPage = () => {
             className="ink-box p-5 transition-opacity duration-150"
             aria-labelledby={`skills-${title}`}
           >
-            <p className="font-mono text-[10px] tracking-widest text-[var(--accent)]">
+            <p className="font-mono text-[10px] tracking-widest text-[var(--accent-text)]">
               CATEGORY
             </p>
             <h2 id={`skills-${title}`} className="font-display mt-2 text-xl">
@@ -185,7 +185,7 @@ const SkillsPage = () => {
         className="mt-16"
         aria-labelledby="certifications-title"
       >
-        <p className="font-mono text-xs text-[var(--accent)]">
+        <p className="font-mono text-xs text-[var(--accent-text)]">
           05 // CREDENTIALS
         </p>
         <h2
@@ -223,7 +223,7 @@ const SkillsPage = () => {
                     : "translateY(12px)";
               }}
             >
-              <p className="font-mono text-xs text-[var(--accent)]">
+              <p className="font-mono text-xs tabular-nums text-[var(--accent-text)]">
                 {String(index + 1).padStart(2, "0")}
               </p>
               <h3 className="mt-6 font-display text-xl">

@@ -1,40 +1,64 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,500&family=DM+Mono:wght@400;500&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --page-bg: #fff0dc;
-    --surface: #fff7eb;
-    --ink: #23090b;
-    --muted-ink: #644547;
-    --accent: #790b13;
-    --gold: #c89b3c;
-    --spring: cubic-bezier(0.22, 1, 0.36, 1);
-    --font-sans: 'DM Sans', system-ui, sans-serif;
-    --font-mono: 'DM Mono', monospace;
+    /* Mark III Light tokens */
+    --page-bg: #FFF0DC;
+    --surface: #FFF8EE;
+    --surface-subtle: #F7E5CD;
+    --ink: #23090B;
+    --muted-ink: #664446;
+    --border: #23090B;
+    --border-subtle: color-mix(in srgb, #23090B 18%, transparent);
+    --accent: #790B13;
+    --accent-hover: #96101B;
+    --accent-text: #790B13;
+    --gold: #B88928;
+    --ok: #15803D;
 
     /* Terminal tokens */
     --term-bg: #120607;
-    --term-surface: #1b0a0c;
-    --term-border: #4a2326;
-    --term-ink: #fff0dc;
-    --term-muted: #b09597;
-    --term-accent: #c89b3c;
-    --term-crimson: #a81c26;
-    --term-amber: #d4a03a;
-    --term-green: #4ade80;
+    --term-surface: #1B0A0C;
+    --term-border: #4A2326;
+    --term-ink: #FFF0DC;
+    --term-muted: #B09597;
+    --term-accent: #C89B3C;
+    --term-crimson: #B81A25;
+    --term-amber: #C89B3C;
+    --term-green: #4ADE80;
+
+    /* Motion tokens */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring: var(--ease-spring);
+    --d-fast: 120ms;
+    --d-base: 200ms;
+    --d-slow: 340ms;
+    --d-page: 520ms;
+
+    /* Typography */
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --radius: 0px;
   }
 
   .dark {
+    /* Mark III Dark tokens */
     --page-bg: #110506;
-    --surface: #1a080a;
-    --ink: #fff0dc;
-    --muted-ink: #cbb5b7;
-    --accent: #a81c26;
-    --gold: #c89b3c;
+    --surface: #1A080A;
+    --surface-subtle: #240B0E;
+    --ink: #FFF0DC;
+    --muted-ink: #C9B2B4;
+    --border: #FFF0DC;
+    --border-subtle: rgba(255, 240, 220, 0.16);
+    --accent: #9E141E;
+    --accent-hover: #B81A25;
+    --accent-text: #E8545E;
+    --gold: #C89B3C;
+    --ok: #4ADE80;
   }
 
   *, *::before, *::after {
@@ -48,6 +72,7 @@
     overflow-x: clip;
     scrollbar-width: thin;
     scrollbar-color: var(--accent) var(--page-bg);
+    font-variant-numeric: tabular-nums;
   }
 
   body {
@@ -56,9 +81,23 @@
     overflow-x: clip;
     background-color: var(--page-bg);
     color: var(--ink);
-    background-image: radial-gradient(color-mix(in srgb, var(--ink) 12%, transparent) 0.7px, transparent 0.7px);
-    background-size: 15px 15px;
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 11%, transparent) 0.7px, transparent 0.7px);
+    background-size: 16px 16px;
+    font-variant-numeric: tabular-nums;
     overscroll-behavior-y: none;
+  }
+
+  /* Fixed grain overlay (subtle, non-interactive) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.035;
+    view-transition-name: grain-overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
   }
 
   /* Sharp neo-brutalist scrollbar */
@@ -70,7 +109,7 @@
     background: var(--page-bg);
   }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--accent) 75%, var(--ink));
+    background: var(--accent);
     border-radius: 0px;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -80,7 +119,7 @@
   img, canvas, svg { max-width: 100%; }
   a { text-underline-offset: 4px; }
   :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-  ::selection { background: var(--accent); color: #fff0dc; }
+  ::selection { background: var(--accent); color: #FFF0DC; }
 }
 
 @layer components {
@@ -93,16 +132,18 @@
 
   .ink-box {
     background: var(--surface);
-    border: 2px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
+    border: 2px solid var(--border);
+    box-shadow: 4px 4px 0 var(--border);
+    border-radius: 0px;
   }
 
   .ink-card-interactive {
     background: var(--surface);
-    border: 2px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
+    border: 2px solid var(--border);
+    box-shadow: 4px 4px 0 var(--border);
+    border-radius: 0px;
     will-change: transform;
-    transition: transform 240ms var(--spring), box-shadow 240ms var(--spring), border-color 200ms ease;
+    transition: transform var(--d-base) var(--ease-spring), box-shadow var(--d-base) var(--ease-spring), border-color var(--d-base) var(--ease-out);
   }
   .ink-card-interactive:hover {
     transform: translate3d(-2px, -2px, 0);
@@ -111,16 +152,18 @@
   }
   .ink-card-interactive:active {
     transform: translate3d(1px, 1px, 0);
-    box-shadow: 2px 2px 0 var(--ink);
+    box-shadow: 2px 2px 0 var(--border);
+    transition-duration: var(--d-fast);
   }
 
   .stage-node {
     background: var(--surface);
     color: var(--ink);
-    border: 2px solid var(--ink);
-    box-shadow: 3px 3px 0 var(--ink);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--border);
+    border-radius: 0px;
     will-change: transform;
-    transition: transform 220ms var(--spring), background-color 180ms ease, color 180ms ease, box-shadow 220ms var(--spring);
+    transition: transform var(--d-base) var(--ease-spring), background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), box-shadow var(--d-base) var(--ease-spring);
   }
   .stage-node:hover {
     transform: translate3d(-1px, -1px, 0);
@@ -128,25 +171,26 @@
   }
   .stage-node-active {
     background: var(--accent);
-    color: #fff0dc;
-    border: 2px solid var(--ink);
-    box-shadow: 3px 3px 0 var(--ink);
+    color: #FFF0DC;
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--border);
     transform: translate3d(-2px, -2px, 0);
   }
 
   .ink-pill {
     background: var(--surface);
     color: var(--ink);
-    border: 2px solid var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 0px;
     will-change: transform;
-    transition: transform 200ms var(--spring), background-color 160ms ease, color 160ms ease, box-shadow 200ms var(--spring), border-color 160ms ease;
+    transition: transform var(--d-base) var(--ease-spring), background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), box-shadow var(--d-base) var(--ease-spring), border-color var(--d-fast) var(--ease-out);
   }
   .ink-pill:hover { border-color: var(--gold); }
-  .ink-pill:active { transform: scale(0.96); }
+  .ink-pill:active { transform: scale(0.96); transition-duration: var(--d-fast); }
   .ink-pill-active {
     background: var(--ink);
     color: var(--surface);
-    border: 2px solid var(--ink);
+    border: 2px solid var(--border);
     box-shadow: 2px 2px 0 var(--accent);
   }
 
@@ -156,22 +200,25 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 0px;
     background: var(--accent);
-    color: #fff0dc;
+    color: #FFF0DC;
     font-weight: 700;
-    box-shadow: 4px 4px 0 var(--ink);
+    box-shadow: 4px 4px 0 var(--border);
     will-change: transform;
-    transition: transform 220ms var(--spring), box-shadow 220ms var(--spring), border-color 180ms ease, background-color 180ms ease;
+    transition: transform var(--d-base) var(--ease-spring), box-shadow var(--d-base) var(--ease-spring), border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out);
   }
   .ink-btn-primary:hover {
     transform: translate3d(-2px, -2px, 0);
-    box-shadow: 6px 6px 0 var(--ink);
+    box-shadow: 6px 6px 0 var(--border);
     border-color: var(--gold);
+    background: var(--accent-hover);
   }
   .ink-btn-primary:active {
     transform: translate3d(2px, 2px, 0);
-    box-shadow: 1px 1px 0 var(--ink);
+    box-shadow: 1px 1px 0 var(--border);
+    transition-duration: var(--d-fast);
   }
 
   .ink-btn-secondary {
@@ -180,22 +227,24 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--border);
+    border-radius: 0px;
     background: var(--surface);
     color: var(--ink);
     font-weight: 700;
-    box-shadow: 4px 4px 0 var(--ink);
+    box-shadow: 4px 4px 0 var(--border);
     will-change: transform;
-    transition: transform 220ms var(--spring), box-shadow 220ms var(--spring), border-color 180ms ease;
+    transition: transform var(--d-base) var(--ease-spring), box-shadow var(--d-base) var(--ease-spring), border-color var(--d-fast) var(--ease-out);
   }
   .ink-btn-secondary:hover {
     transform: translate3d(-2px, -2px, 0);
-    box-shadow: 6px 6px 0 var(--ink);
+    box-shadow: 6px 6px 0 var(--border);
     border-color: var(--gold);
   }
   .ink-btn-secondary:active {
     transform: translate3d(2px, 2px, 0);
-    box-shadow: 1px 1px 0 var(--ink);
+    box-shadow: 1px 1px 0 var(--border);
+    transition-duration: var(--d-fast);
   }
 
   /* Subtle Stark HUD concentric status ring */
@@ -218,23 +267,63 @@
     animation: starkPulse 2.4s ease-in-out infinite;
   }
 
-  /* Subtle flashlight cursor glow */
+  /* HUD corner ticks */
+  .hud-corners {
+    position: relative;
+  }
+  .hud-corners::before,
+  .hud-corners::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    border-color: var(--gold);
+    border-style: solid;
+  }
+  .hud-corners::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+  }
+  .hud-corners::after {
+    right: -1px;
+    bottom: -1px;
+    border-width: 0 2px 2px 0;
+  }
+
+  /* Subtle flashlight cursor glow (fine pointer only) */
   .cursor-spotlight {
     pointer-events: none;
     position: fixed;
     inset: 0;
     z-index: 1;
+    opacity: 0;
     background: radial-gradient(
       360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
       color-mix(in srgb, var(--gold) 8%, transparent),
       transparent 70%
     );
-    transition: opacity 250ms ease;
+    transition: opacity var(--d-base) var(--ease-out);
+  }
+  .cursor-spotlight[data-active="true"] {
+    opacity: 1;
+  }
+
+  /* Reveal utility backed by shared IntersectionObserver */
+  [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    transition: opacity var(--d-slow) var(--ease-out), transform var(--d-slow) var(--ease-out);
+  }
+  [data-reveal="in"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 
   /* Toggle squash transition */
   .toggle-squash {
-    transition: transform 200ms var(--spring);
+    transition: transform var(--d-base) var(--ease-spring);
   }
   .toggle-squash:active {
     transform: scaleX(1.18) scaleY(0.84);
@@ -391,8 +480,18 @@
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
+@keyframes paletteOriginIn {
+  0% { opacity: 0; transform: translate3d(12px, -8px, 0) scale(0.94); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
 .animate-sheet-up {
-  animation: sheetSlideUp 280ms var(--spring) forwards;
+  animation: sheetSlideUp var(--d-slow) var(--ease-spring) forwards;
+}
+
+.animate-palette-in {
+  transform-origin: top right;
+  animation: paletteOriginIn var(--d-base) var(--ease-spring) forwards;
 }
 
 .skip-link {
@@ -401,13 +500,27 @@
   top: 1rem;
   z-index: 100;
   transform: translateY(-150%);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--border);
+  border-radius: 0px;
   background: var(--surface);
   padding: 0.75rem 1rem;
   font-weight: 700;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--border);
 }
 .skip-link:focus { transform: translateY(0); }
+
+/* View Transitions API crossfade at --d-page (excludes fixed chrome) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--d-page);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(site-navbar),
+::view-transition-group(mobile-dock),
+::view-transition-group(grain-overlay),
+::view-transition-group(cursor-spotlight) {
+  animation: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -418,5 +531,12 @@
   .cli-block-cursor, .stark-ring::after {
     animation: none;
     opacity: 1;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .cursor-spotlight {
+    display: none !important;
   }
 }

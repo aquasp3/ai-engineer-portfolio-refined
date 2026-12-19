@@ -90,7 +90,7 @@ const ProjectsPage = () => {
     <section className="layout-shell py-12 sm:py-20">
       {/* Header */}
       <div className="mb-8 text-center sm:mb-10">
-        <p className="font-mono text-xs text-[var(--accent)]">02 // PROJECTS</p>
+        <p className="font-mono text-xs text-[var(--accent-text)]">02 // PROJECTS</p>
         <h1 className="font-display mt-3 text-5xl sm:text-6xl">
           Systems in the
           <br />
@@ -106,10 +106,10 @@ const ProjectsPage = () => {
                 key={category}
                 type="button"
                 onClick={() => handleCategoryChange(category)}
-                className={`border-2 border-[var(--ink)] px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-wider transition-all cursor-pointer ${
+                className={`border-2 border-[var(--border)] px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-wider transition-all cursor-pointer ${
                   isActive
-                    ? "bg-[var(--accent)] text-white shadow-[3px_3px_0px_var(--ink)]"
-                    : "bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]"
+                    ? "bg-[var(--accent)] text-[#FFF0DC] shadow-[3px_3px_0_var(--border)]"
+                    : "bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--gold)]"
                 }`}
               >
                 {category}
@@ -125,7 +125,7 @@ const ProjectsPage = () => {
           type="button"
           onClick={() => change(-1)}
           aria-label="Previous project"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] shadow-[2px_2px_0px_var(--accent)] transition-transform active:translate-y-0.5 cursor-pointer"
+          className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] shadow-[3px_3px_0_var(--accent)] transition-transform hover:border-[var(--gold)] active:translate-y-0.5 cursor-pointer"
         >
           <MagneticIcon>
             <ArrowLeft size={18} />
@@ -148,7 +148,7 @@ const ProjectsPage = () => {
                 "perspective(900px) rotateX(0deg) rotateY(0deg)";
             }
           }}
-          className="ink-box min-h-[300px] min-w-0 flex-1 transition-transform duration-150 will-change-transform sm:min-h-[380px]"
+          className="ink-box hud-corners min-h-[300px] min-w-0 flex-1 transition-transform duration-150 will-change-transform sm:min-h-[380px]"
         >
           <div className="p-4 sm:p-10">
             {/* Top Meta Row + Subtle Keyboard Hints */}
@@ -243,7 +243,7 @@ const ProjectsPage = () => {
           type="button"
           onClick={() => change(1)}
           aria-label="Next project"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--surface)] text-[var(--ink)] shadow-[2px_2px_0px_var(--accent)] transition-transform active:translate-y-0.5 cursor-pointer"
+          className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] shadow-[3px_3px_0_var(--accent)] transition-transform hover:border-[var(--gold)] active:translate-y-0.5 cursor-pointer"
         >
           <MagneticIcon>
             <ArrowRight size={18} />
@@ -261,7 +261,7 @@ const ProjectsPage = () => {
           transition={{ duration: 0.2 }}
           className="mx-auto max-w-3xl text-center"
         >
-          <p className="mt-9 font-mono text-xs tracking-wider text-[var(--accent)]">
+          <p className="mt-9 font-mono text-xs tracking-wider text-[var(--accent-text)]">
             {project.tag}
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -278,7 +278,7 @@ const ProjectsPage = () => {
               {project.metrics.map((metric) => (
                 <span
                   key={metric}
-                  className="border-2 border-[var(--accent)] bg-[var(--accent)]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]"
+                  className="border-2 border-[var(--accent)] bg-[var(--accent)]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--accent-text)]"
                 >
                   {metric}
                 </span>
@@ -291,7 +291,7 @@ const ProjectsPage = () => {
             {project.stack.map((item) => (
               <span
                 key={item}
-                className="border-2 border-[var(--ink)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink)]"
+                className="border-2 border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--ink)]"
               >
                 {item}
               </span>

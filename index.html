@@ -3,21 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#110506" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("theme");
+          var dark = t ? t === "dark" : true;
+          document.documentElement.classList.toggle("dark", dark);
+        } catch (e) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=DM+Mono:wght@400;500&display=swap" as="style" />
-    <link rel="icon" href="/favicon-sk.png?v=5" type="image/png" />
-    <link rel="apple-touch-icon" href="/favicon-sk.png?v=5" />
-    <title>Sathvik Konduri — Portfolio</title>
-    <meta name="description" content="A personal portfolio by Sathvik Konduri, featuring projects, skills and notes on machine learning and software development." />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,500&family=DM+Mono:wght@400;500&display=swap"
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <title>Sathvik Konduri — AI Engineer Portfolio</title>
+    <meta
+      name="description"
+      content="Portfolio of Sathvik Konduri — AI/ML systems, retrieval-augmented generation, speech synthesis, and full-stack engineering."
+    />
     <meta name="author" content="Sathvik Konduri" />
-    <meta property="og:title" content="Sathvik Konduri — Portfolio" />
-    <meta property="og:description" content="Projects and work by Sathvik Konduri." />
+    <meta property="og:title" content="Sathvik Konduri — AI Engineer Portfolio" />
+    <meta
+      property="og:description"
+      content="AI/ML projects, systems architecture, skills, and engineering notes by Sathvik Konduri."
+    />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sathvikkonduri.vercel.app/" />
     <meta property="og:image" content="https://sathvikkonduri.vercel.app/og.svg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Sathvik Konduri — Portfolio" />
-    <meta name="twitter:description" content="Projects and work by Sathvik Konduri." />
+    <meta name="twitter:title" content="Sathvik Konduri — AI Engineer Portfolio" />
+    <meta
+      name="twitter:description"
+      content="AI/ML projects, systems architecture, skills, and engineering notes by Sathvik Konduri."
+    />
     <meta name="twitter:image" content="https://sathvikkonduri.vercel.app/og.svg" />
     <link rel="canonical" href="https://sathvikkonduri.vercel.app/" />
     <script type="application/ld+json">
