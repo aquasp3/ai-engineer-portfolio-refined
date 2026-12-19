@@ -19,6 +19,15 @@ const HISTORY_KEY = "sathvik_cli_history_v1";
 const MAX_BLOCKS = 200;
 const BRAILLE_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
+const CHIP_ROUTE_FALLBACK: Record<string, string> = {
+  projects: "/projects",
+  skills: "/skills",
+  experience: "/experience",
+  blogs: "/blogs",
+  writing: "/blogs",
+  contact: "/contact",
+};
+
 const tokenizeArgs = (raw: string): string[] => {
   const tokens: string[] = [];
   const regex = /"([^"]*)"|'([^']*)'|(\S+)/g;
@@ -187,7 +196,7 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
     const parts = val.split(/\s+/);
     if (parts.length === 1) {
       const prefix = parts[0].toLowerCase();
-      const allNames = COMMAND_REGISTRY.map((c) => c.name);
+      const allNames = [...COMMAND_REGISTRY.map((c) => c.name), "jarvis"];
       const matches = allNames.filter((n) => n.startsWith(prefix));
       const suffix = matches.length > 0 ? matches[0].slice(prefix.length) : "";
       return { suffix, matches };
@@ -247,11 +256,41 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
 
       const tokens = tokenizeArgs(trimmed);
       const cmdToken = tokens[0] ?? "";
+      const cmdLower = cmdToken.toLowerCase();
       const args = tokens.slice(1);
       const rawArgs = trimmed.slice(cmdToken.length).trim();
+
+      // Subtle Stark Easter egg
+      if (cmdLower === "jarvis" || cmdLower === "friday") {
+        const line = document.createElement("div");
+        line.className = "cli-tone-ok";
+        line.textContent =
+          cmdLower === "jarvis"
+            ? "At your service, sir. All RAG indexes nominal. Try `projects` or `skills`."
+            : "Online and standing by. Retrieval pipeline running at 90.6% Top-3 accuracy.";
+        block.appendChild(line);
+        appendBlock(block);
+        setBotState("happy");
+        window.setTimeout(() => setBotState("idle"), 1200);
+        return;
+      }
+
       const def = findCommand(cmdToken);
+      const fallbackRoute = CHIP_ROUTE_FALLBACK[cmdLower];
 
       if (!def) {
+        // If it's a known nav chip word even without registry entry, still route cleanly
+        if (fallbackRoute) {
+          const navLine = document.createElement("div");
+          navLine.className = "cli-tone-ok";
+          navLine.textContent = `→ navigating to ${fallbackRoute}...`;
+          block.appendChild(navLine);
+          appendBlock(block);
+          setBotState("routing");
+          window.setTimeout(() => navigate(fallbackRoute), 200);
+          return;
+        }
+
         const closest = suggestClosestCommand(cmdToken);
         const errLine = document.createElement("div");
         errLine.className = "cli-tone-error";
@@ -371,7 +410,7 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
               const copyBtn = document.createElement("button");
               copyBtn.type = "button";
               copyBtn.className =
-                "border border-[#3a3936] px-1.5 py-0 text-[10px] text-[#8e8c86] hover:border-[#e32b2b] hover:text-[#f4f2ec]";
+                "border border-[var(--term-border)] px-1.5 py-0 text-[10px] text-[var(--term-muted)] hover:border-[var(--term-accent)] hover:text-[var(--term-ink)]";
               copyBtn.textContent = "copy";
               copyBtn.addEventListener("click", () => {
                 void navigator.clipboard?.writeText(entry.copyValue!);
@@ -442,10 +481,11 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
         setBotState(result.ok === false ? "confused" : "happy");
         window.setTimeout(() => setBotState("idle"), 1100);
 
-        if (result.routeTo) {
+        const targetRoute = result.routeTo ?? fallbackRoute;
+        if (targetRoute) {
           setBotState("routing");
           window.setTimeout(() => {
-            navigate(result.routeTo!);
+            navigate(targetRoute);
           }, 260);
         }
 
@@ -795,18 +835,27 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
   return (
     <div
       ref={shellRef}
-      className="cli-shell min-w-0 border-2 border-[var(--ink)] p-3.5 shadow-[4px_4px_0px_#e32b2b] sm:p-4"
+      className="cli-shell min-w-0 overflow-hidden border-2 border-[var(--ink)] p-3.5 shadow-[5px_5px_0px_var(--accent)] sm:p-4"
     >
-      <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#2c2b29] pb-2.5">
+      {/* Clean top window bar */}
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--term-border)] pb-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 bg-[#e32b2b]" />
-            <span className="h-2.5 w-2.5 border border-[#8e8c86]" />
-            <span className="h-2.5 w-2.5 border border-[#8e8c86]" />
+            <span className="h-2.5 w-2.5 bg-[var(--accent)]" />
+            <span className="h-2.5 w-2.5 border border-[var(--term-accent)]" />
+            <span className="h-2.5 w-2.5 border border-[var(--term-muted)]" />
           </div>
-          <span className="truncate text-[11px] text-[#8e8c86]">sathvik@portfolio: ~</span>
+          <span className="truncate text-[11px] text-[var(--term-muted)]">
+            sathvik@portfolio: ~
+          </span>
         </div>
+        <span className="shrink-0 text-[10px] tracking-[0.14em] text-[var(--term-accent)]">
+          MK.26 // ONLINE
+        </span>
+      </div>
 
+      {/* Dedicated avatar banner row so it never overflows the title bar */}
+      <div className="mb-3 flex items-center justify-center overflow-hidden border border-[var(--term-border)] bg-[var(--term-surface)] px-3 py-2">
         <DeveloperCharacter
           state={botState}
           onPoke={() => setBotState((s) => (s === "sleepy" ? "idle" : s))}
@@ -828,7 +877,7 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
           <button
             type="button"
             onClick={() => scrollToBottom(true)}
-            className="absolute bottom-1.5 right-2 cursor-pointer border border-[#e32b2b] bg-[#0e0e0e]/95 px-2.5 py-0.5 text-[10px] text-[#f4f2ec] shadow-[2px_2px_0px_#e32b2b] hover:bg-[#e32b2b] hover:text-[#0e0e0e]"
+            className="absolute bottom-1.5 right-2 cursor-pointer border border-[var(--term-accent)] bg-[var(--term-bg)]/95 px-2.5 py-0.5 text-[10px] text-[var(--term-ink)] shadow-[2px_2px_0px_var(--accent)] hover:bg-[var(--accent)] hover:text-[#fff0dc]"
           >
             jump to latest ↓
           </button>
@@ -844,7 +893,7 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
           executeCommand(cmd);
         }}
         onClick={() => inputRef.current?.focus()}
-        className="cli-prompt-row mt-2.5 cursor-text border-t border-[#3a3936] pt-2.5"
+        className="cli-prompt-row mt-2.5 cursor-text border-t border-[var(--term-border)] pt-2.5"
       >
         <span className="cli-tone-prompt mr-1.5 shrink-0 select-none">sathvik@portfolio:~$</span>
         <div className="cli-input-stack">
@@ -882,7 +931,7 @@ const Terminal = ({ onOpenResume }: { onOpenResume?: () => void }) => {
             key={cmd}
             type="button"
             onClick={() => runChipCommand(cmd)}
-            className={`min-h-[38px] shrink-0 cursor-pointer border border-[#f4f2ec]/80 bg-[#141413] px-3 text-[11px] text-[#f4f2ec] transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[#e32b2b] hover:bg-[#e32b2b] hover:text-[#0e0e0e] active:scale-95 ${
+            className={`min-h-[38px] shrink-0 cursor-pointer border border-[var(--term-border)] bg-[var(--term-surface)] px-3 text-[11px] text-[var(--term-ink)] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:border-[var(--term-accent)] hover:bg-[var(--accent)] hover:text-[#fff0dc] active:scale-95 ${
               cmd === "contact" && highlightContact ? "cli-chip-highlight" : ""
             }`}
           >
