@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +16,7 @@ import NotFound from "@/pages/NotFound";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import RouteMeta from "@/components/RouteMeta";
 import ScrollManager from "@/components/ScrollManager";
+import { registerSpotlight } from "@/lib/motionEngine";
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
 const ProjectsPage = lazy(() => import("@/pages/ProjectsPage"));
@@ -42,6 +43,7 @@ const Page = ({ children }: { children: ReactNode }) => (
 const RoutedApp = () => {
   const location = useLocation();
   const [resumeOpen, setResumeOpen] = useState(false);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOpenResume = () => setResumeOpen(true);
@@ -49,9 +51,12 @@ const RoutedApp = () => {
     return () => window.removeEventListener("open-resume-modal", handleOpenResume);
   }, []);
 
+  useEffect(() => registerSpotlight(spotlightRef.current), []);
+
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[var(--page-bg)] text-[var(--ink)]">
       <EmbeddingSpaceCanvas />
+      <div ref={spotlightRef} className="cursor-spotlight" data-active="false" aria-hidden="true" />
       <CursorReticle />
       <div className="relative z-10">
         <a href="#main-content" className="skip-link">

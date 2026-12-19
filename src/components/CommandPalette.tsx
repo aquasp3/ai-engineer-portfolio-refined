@@ -334,13 +334,13 @@ const CommandPalette = () => {
 
   const palette = open && (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#181818]/40 px-4 pt-20 opacity-100 transition-opacity duration-150 sm:pt-24"
+      className="fixed inset-0 z-[70] flex items-start justify-end bg-[#110506]/60 px-4 pt-20 opacity-100 transition-opacity duration-[var(--d-fast)] sm:pr-8 sm:pt-[76px]"
       role="presentation"
       onClick={close}
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-2xl scale-100 border-2 border-[var(--ink)] bg-[var(--surface)] p-3 opacity-100 shadow-[6px_6px_0px_var(--ink)] transition-transform duration-150 sm:p-4"
+        className="animate-palette-in w-full max-w-xl border-2 border-[var(--border)] bg-[var(--surface)] p-3 shadow-[6px_6px_0_var(--border)] sm:p-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="palette-title"
